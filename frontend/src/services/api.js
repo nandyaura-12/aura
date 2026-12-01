@@ -3,6 +3,15 @@ import axios from 'axios';
 // Local: Vite proxies `/api` → backend. Production: set VITE_API_URL (e.g. https://api.YOUR_DOMAIN/api)
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+/** Absolute URL for API-hosted files (/uploads/...) when frontend is on another domain. */
+export const mediaUrl = (url) => {
+  if (!url) return '';
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:')) return url;
+  const origin = API_BASE_URL.replace(/\/api\/?$/, '');
+  if (url.startsWith('/')) return `${origin}${url}`;
+  return url;
+};
+
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {

@@ -47,7 +47,7 @@ Workflow file: [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)
 
 ## Fast path: Hostinger Docker Manager (Compose)
 
-1. Put real `MONGO_URI`, `CLIENT_URL`, and Cloudinary values in [`docker-compose.yml`](docker-compose.yml) (or edit env in the panel after deploy).
+1. Put real `MONGO_URI`, `CLIENT_URL`, and `PUBLIC_BASE_URL` in `backend/.env` on the VPS (images store locally in Docker volume — no Cloudinary).
 2. Push to GitHub `main`.
 3. VPS → **Docker Manager** → **Compose**
 4. Application name: e.g. `nandysaura`

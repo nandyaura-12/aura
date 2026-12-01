@@ -9,6 +9,7 @@ import {
   createCategoryApi,
   notifyCategoriesChanged,
   uploadImageApi,
+  mediaUrl,
 } from '../services/api';
 import Modal from '../components/Modal';
 import { toast } from 'react-toastify';
@@ -358,7 +359,7 @@ const Products = () => {
                     <td data-label="Piece" data-span="full" data-hide-label>
                       <div className="product-cell">
                         <img
-                          src={product.images[0] || 'https://res.cloudinary.com/mxihlfki/image/upload/f_auto,q_auto,w_100/aura/jewellery/img18'}
+                          src={mediaUrl(product.images[0]) || ''}
                           alt={product.name}
                           className="product-cell__thumb"
                         />

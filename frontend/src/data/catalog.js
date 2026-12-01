@@ -1,4 +1,5 @@
 import { jewellery } from './images';
+import { mediaUrl } from '../services/api';
 
 const fallbackGallery = [jewellery.img21, jewellery.img07, jewellery.img12, jewellery.img20];
 
@@ -16,7 +17,7 @@ export const toStoreProduct = (product) => {
   const salePrice = Number(product.discountPrice) || 0;
   const onSale = salePrice > 0 && salePrice < listPrice;
   const unitPrice = onSale ? salePrice : listPrice;
-  const images = (product.images || []).filter(Boolean);
+  const images = (product.images || []).filter(Boolean).map(mediaUrl);
 
   return {
     id: product.slug || product._id,

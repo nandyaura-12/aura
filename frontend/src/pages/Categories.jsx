@@ -6,6 +6,7 @@ import {
   deleteCategoryApi,
   uploadImageApi,
   notifyCategoriesChanged,
+  mediaUrl,
 } from '../services/api';
 import Modal from '../components/Modal';
 import { toast } from 'react-toastify';
@@ -163,10 +164,7 @@ const Categories = () => {
         {categories.map((cat) => (
           <div key={cat._id} className="stat-card category-admin-card">
             <img
-              src={
-                cat.image ||
-                'https://res.cloudinary.com/mxihlfki/image/upload/f_auto,q_auto,w_500/aura/jewellery/img09'
-              }
+              src={mediaUrl(cat.image) || ''}
               alt={cat.name}
               className="category-admin-card__image"
             />

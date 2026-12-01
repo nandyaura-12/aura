@@ -45,7 +45,7 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Local /uploads kept only for any old records; new uploads go to Cloudinary
+// Product images stored on disk (Docker volume) — no Cloudinary
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Root — Hostinger Docker "Open" hits `/`
