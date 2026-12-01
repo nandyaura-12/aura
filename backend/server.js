@@ -48,11 +48,11 @@ app.use(express.urlencoded({ extended: true }));
 // Local /uploads kept only for any old records; new uploads go to Cloudinary
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Root — Hostinger Docker "Open" hits `/` (not an HTML app)
+// Root — Hostinger Docker "Open" hits `/`
 app.get('/', (req, res) => {
   res.json({
-    service: 'Aura API',
     status: 'ok',
+    service: 'Aura API',
     health: '/api/health',
   });
 });
