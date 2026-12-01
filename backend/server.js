@@ -25,11 +25,19 @@ const __dirname = path.dirname(__filename);
 // Connect Database
 connectDB();
 
-// Middleware — allow Hostinger frontend origin(s) from CLIENT_URL
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+// Middleware — Hostinger origins from CLIENT_URL + local Vite ports
+const allowedOrigins = [
+  ...(process.env.CLIENT_URL || 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:5175',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:5174',
+  'http://127.0.0.1:5175',
+];
 
 app.use(
   cors({
