@@ -13,11 +13,9 @@ Replace `YOUR_DOMAIN` everywhere with your real domain (example: `aurajewellery.
 
 ## Fast path: Hostinger Docker Manager (Compose)
 
-Deploys **both** frontend (`aura-web` on port 80) and backend (`aura-api`). Nginx serves the site and proxies `/api` → API.
-
-1. Put real `MONGO_URI`, `CLIENT_URL`, and Cloudinary/Cashfree values in [`docker-compose.yml`](docker-compose.yml) (or edit env in the panel after deploy).
+1. Put real `MONGO_URI`, `CLIENT_URL`, and Cloudinary values in [`docker-compose.yml`](docker-compose.yml) (or edit env in the panel after deploy).
 2. Push to GitHub `main`.
-3. VPS → **Docker Manager** → **Compose** (or rebuild existing app)
+3. VPS → **Docker Manager** → **Compose**
 4. Application name: e.g. `nandysaura`
 5. Paste URL:
 
@@ -26,11 +24,8 @@ https://raw.githubusercontent.com/nandyaura-12/aura/main/docker-compose.yml
 ```
 
 6. Click **Deploy**
-7. Firewall: allow TCP **80** (and 443 if using Traefik)
-8. Check:
-   - Site: `http://VPS_IP/`
-   - API: `http://VPS_IP/api/health`
-9. Optional: **Deploy Traefik** + point domain A-record to VPS for HTTPS
+7. Open port **5000** in VPS firewall if needed, or put Nginx/SSL in front of `api.YOUR_DOMAIN` → `127.0.0.1:5000`
+8. Check: `http://VPS_IP:5000/api/health`
 
 ## 1. DNS
 
