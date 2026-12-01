@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import Product from './models/Product.js';
@@ -9,15 +12,41 @@ import { hashPassword } from './utils/password.js';
 
 dotenv.config();
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/aura_admin';
-const CLOUD = process.env.CLOUDINARY_CLOUD_NAME || 'mxihlfki';
-const cld = (id) =>
-  `https://res.cloudinary.com/${CLOUD}/image/upload/f_auto,q_auto/${id}`;
+const publicBase = (process.env.PUBLIC_BASE_URL || '').replace(/\/$/, '');
+const seedDir = path.join(__dirname, 'uploads', 'seed');
+
+/** Seed images live on Docker disk under /uploads/seed (not Cloudinary). */
+const localUrl = (filename) => {
+  const p = `/uploads/seed/${filename}`;
+  return publicBase ? `${publicBase}${p}` : p;
+};
+const j = (n) => localUrl(`img${String(n).padStart(2, '0')}.jpg`);
+
+/** One-time copy from old CDN into local uploads, then Mongo only stores local URLs. */
+const ensureSeedImages = async (nums) => {
+  await fs.promises.mkdir(seedDir, { recursive: true });
+  for (const n of nums) {
+    const filename = `img${String(n).padStart(2, '0')}.jpg`;
+    const dest = path.join(seedDir, filename);
+    if (fs.existsSync(dest) && fs.statSync(dest).size > 1000) continue;
+    const src = `https://res.cloudinary.com/mxihlfki/image/upload/f_jpg,q_auto/aura/jewellery/img${String(n).padStart(2, '0')}`;
+    console.log(`Downloading seed image → uploads/seed/${filename}`);
+    const res = await fetch(src);
+    if (!res.ok) throw new Error(`Failed to download ${src}: ${res.status}`);
+    await fs.promises.writeFile(dest, Buffer.from(await res.arrayBuffer()));
+  }
+};
 
 const seedData = async () => {
   try {
     await mongoose.connect(MONGO_URI);
     console.log('✨ Connected to MongoDB for Aura Antique Jewellery Seeding...');
+
+    await ensureSeedImages([1, 3, 4, 5, 7, 10, 13, 14, 16, 18, 21, 23]);
+    console.log('Seed images ready on local disk (Docker uploads).');
 
     // Clear existing
     await Product.deleteMany({});
@@ -36,7 +65,7 @@ const seedData = async () => {
         group: 'type',
         menuName: 'Shop by Category',
         description: 'Coordinated necklace and earring sets in soft mint, green and gold tones',
-        image: cld('aura/jewellery/img21'),
+        image: j(21),
         productCount: 1,
         status: 'Active',
       },
@@ -46,7 +75,7 @@ const seedData = async () => {
         group: 'type',
         menuName: 'Shop by Category',
         description: 'Pendant necklaces and matching sets with floral and pearl detailing',
-        image: cld('aura/jewellery/img18'),
+        image: j(18),
         productCount: 1,
         status: 'Active',
       },
@@ -56,7 +85,7 @@ const seedData = async () => {
         group: 'type',
         menuName: 'Shop by Category',
         description: 'Pearl studs, ornate drops and pendant earring sets',
-        image: cld('aura/jewellery/img13'),
+        image: j(13),
         productCount: 1,
         status: 'Active',
       },
@@ -66,7 +95,7 @@ const seedData = async () => {
         group: 'type',
         menuName: 'Shop by Category',
         description: 'Floral gemstone bangles and statement emerald / ruby wrist pieces',
-        image: cld('aura/jewellery/img23'),
+        image: j(23),
         productCount: 2,
         status: 'Active',
       },
@@ -76,7 +105,7 @@ const seedData = async () => {
         group: 'type',
         menuName: 'Shop by Category',
         description: 'Everyday and statement rings with antique matte finishes',
-        image: cld('aura/jewellery/img16'),
+        image: j(16),
         productCount: 0,
         status: 'Active',
       },
@@ -86,7 +115,7 @@ const seedData = async () => {
         group: 'type',
         menuName: 'Shop by Category',
         description: 'Delicate hand chains and hath phools for festive looks',
-        image: cld('aura/jewellery/img10'),
+        image: j(10),
         productCount: 0,
         status: 'Active',
       },
@@ -96,7 +125,7 @@ const seedData = async () => {
         group: 'occasion',
         menuName: 'Shop by Occasion',
         description: 'Statement bridal and festive pieces for weddings and celebrations',
-        image: cld('aura/jewellery/img07'),
+        image: j(7),
         productCount: 0,
         status: 'Active',
       },
@@ -106,7 +135,7 @@ const seedData = async () => {
         group: 'occasion',
         menuName: 'Shop by Occasion',
         description: 'Light, wearable pieces made for daily polish',
-        image: cld('aura/jewellery/img04'),
+        image: j(4),
         productCount: 0,
         status: 'Active',
       },
@@ -116,7 +145,7 @@ const seedData = async () => {
         group: 'occasion',
         menuName: 'Shop by Occasion',
         description: 'Subtle antique pieces styled for him',
-        image: cld('aura/jewellery/img03'),
+        image: j(3),
         productCount: 0,
         status: 'Active',
       },
@@ -138,7 +167,7 @@ const seedData = async () => {
         purity: 'Gold-Tone Alloy',
         weightGrams: 48,
         makingCharge: 0,
-        images: [cld('aura/jewellery/img21')],
+        images: [j(21)],
         isFeatured: true,
         offerTag: 'FESTIVE FAVOURITE',
         status: 'Active',
@@ -155,7 +184,7 @@ const seedData = async () => {
         purity: 'Gold-Tone Alloy',
         weightGrams: 28,
         makingCharge: 0,
-        images: [cld('aura/jewellery/img05')],
+        images: [j(5)],
         isFeatured: true,
         offerTag: 'MOST LOVED BANGLE',
         status: 'Active',
@@ -172,7 +201,7 @@ const seedData = async () => {
         purity: 'Gold-Tone Alloy',
         weightGrams: 32,
         makingCharge: 0,
-        images: [cld('aura/jewellery/img01')],
+        images: [j(1)],
         isFeatured: true,
         offerTag: 'HERITAGE FLORAL EDIT',
         status: 'Active',
@@ -189,7 +218,7 @@ const seedData = async () => {
         purity: 'Gold-Tone Alloy',
         weightGrams: 16,
         makingCharge: 0,
-        images: [cld('aura/jewellery/img13')],
+        images: [j(13)],
         isFeatured: false,
         offerTag: 'EVENING FAVOURITE',
         status: 'Active',
@@ -206,7 +235,7 @@ const seedData = async () => {
         purity: 'Gold-Tone Alloy',
         weightGrams: 22,
         makingCharge: 0,
-        images: [cld('aura/jewellery/img03')],
+        images: [j(3)],
         isFeatured: false,
         offerTag: 'POPULAR CHOICE',
         status: 'Active',
@@ -258,7 +287,7 @@ const seedData = async () => {
         code: 'ANTIQUE25',
         discountType: 'Percentage',
         discountValue: 25,
-        bannerImage: cld('aura/jewellery/img07'),
+        bannerImage: j(7),
         startDate: new Date('2026-09-01'),
         endDate: new Date('2026-12-31'),
         status: 'Active',
@@ -271,7 +300,7 @@ const seedData = async () => {
         code: 'BRIDAL300',
         discountType: 'Fixed Amount',
         discountValue: 300,
-        bannerImage: cld('aura/jewellery/img14'),
+        bannerImage: j(14),
         startDate: new Date('2026-01-01'),
         endDate: new Date('2026-12-31'),
         status: 'Active',
