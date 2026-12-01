@@ -1,5 +1,5 @@
-# Hostinger Docker Manager — paste raw GitHub URL of this file.
-# After deploy, set these env vars in the panel (or edit below before deploy).
+# Hostinger Docker Manager OR VPS auto-deploy (GitHub Actions SSH).
+# Secrets: prefer backend/.env on the VPS (auto-deploy). Panel env also works if set there.
 
 services:
   aura-api:
@@ -10,19 +10,22 @@ services:
     restart: unless-stopped
     ports:
       - "5000:5000"
+    env_file:
+      - path: ./backend/.env
+        required: false
     environment:
       NODE_ENV: production
       PORT: 5000
-      # Replace with your real values before / after Hostinger deploy
-      MONGO_URI: mongodb+srv://USER:PASS@cluster.mongodb.net/aura_admin
-      CLIENT_URL: https://nandysaura.com,https://www.nandysaura.com
-      GOOGLE_CLIENT_ID: your-google-oauth-client-id.apps.googleusercontent.com
-      CLOUDINARY_CLOUD_NAME: mxihlfki
-      CLOUDINARY_API_KEY: your_api_key
-      CLOUDINARY_API_SECRET: your_api_secret
-      CASHFREE_APP_ID: your_cashfree_app_id
-      CASHFREE_SECRET_KEY: your_cashfree_secret
-      CASHFREE_ENV: sandbox
+      # Set these in Hostinger panel OR in backend/.env on VPS
+      MONGO_URI: ${MONGO_URI:-}
+      CLIENT_URL: ${CLIENT_URL:-https://nandysaura.com,https://www.nandysaura.com}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      CASHFREE_APP_ID: ${CASHFREE_APP_ID:-}
+      CASHFREE_SECRET_KEY: ${CASHFREE_SECRET_KEY:-}
+      CASHFREE_ENV: ${CASHFREE_ENV:-sandbox}
     healthcheck:
       test:
         [

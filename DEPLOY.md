@@ -11,6 +11,40 @@ Split hosting:
 
 Replace `YOUR_DOMAIN` everywhere with your real domain (example: `aurajewellery.com`).
 
+## Auto-deploy (GitHub Actions)
+
+Push to `main` (or Actions → **Deploy** → Run workflow) will:
+
+1. Build frontend and FTP-upload `frontend/dist` to Hostinger
+2. SSH into the VPS, `git pull`, and `docker compose up -d --build`
+
+### One-time setup
+
+**GitHub → repo → Settings → Secrets and variables → Actions** — add:
+
+| Secret | Example |
+| --- | --- |
+| `FTP_SERVER` | Hostinger FTP host (hPanel → FTP Accounts) |
+| `FTP_USERNAME` | FTP username |
+| `FTP_PASSWORD` | FTP password |
+| `FTP_SERVER_DIR` | `public_html/` (or `./` if already in site root) |
+| `VPS_HOST` | `189.72.188.50` |
+| `VPS_USERNAME` | `root` |
+| `VPS_SSH_KEY` | Private key PEM for VPS SSH |
+
+**VPS one-time:**
+
+```bash
+git clone https://github.com/nandyaura-12/aura.git ~/aura
+nano ~/aura/backend/.env   # real MONGO_URI, CLIENT_URL, Cloudinary, etc.
+cd ~/aura
+docker compose up -d --build
+```
+
+If Hostinger **Docker Manager** already runs `aura-api`, stop/remove that panel app first so port `5000` is free — use this SSH compose as the single backend.
+
+Workflow file: [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)
+
 ## Fast path: Hostinger Docker Manager (Compose)
 
 1. Put real `MONGO_URI`, `CLIENT_URL`, and Cloudinary values in [`docker-compose.yml`](docker-compose.yml) (or edit env in the panel after deploy).
