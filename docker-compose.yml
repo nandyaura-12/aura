@@ -1,5 +1,5 @@
-# Hostinger Docker Manager OR VPS auto-deploy (GitHub Actions SSH).
-# Secrets: prefer backend/.env on the VPS (auto-deploy). Panel env also works if set there.
+# Backend API for VPS / Hostinger.
+# Secrets come only from backend/.env (do not set empty MONGO_URI here — it overrides env_file).
 
 services:
   aura-api:
@@ -11,21 +11,10 @@ services:
     ports:
       - "5000:5000"
     env_file:
-      - path: ./backend/.env
-        required: false
+      - ./backend/.env
     environment:
       NODE_ENV: production
       PORT: 5000
-      # Set these in Hostinger panel OR in backend/.env on VPS
-      MONGO_URI: ${MONGO_URI:-}
-      CLIENT_URL: ${CLIENT_URL:-https://nandysaura.com,https://www.nandysaura.com}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
-      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
-      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
-      CASHFREE_APP_ID: ${CASHFREE_APP_ID:-}
-      CASHFREE_SECRET_KEY: ${CASHFREE_SECRET_KEY:-}
-      CASHFREE_ENV: ${CASHFREE_ENV:-sandbox}
     healthcheck:
       test:
         [
