@@ -1,7 +1,5 @@
-# Hostinger Docker Manager — paste:
-# https://raw.githubusercontent.com/nandyaura-12/aura/main/docker-compose.yml
-#
-# Frontend: http://VPS_IP/   |   API (via proxy): http://VPS_IP/api/health
+# Hostinger Docker Manager — paste raw GitHub URL of this file.
+# After deploy, set these env vars in the panel (or edit below before deploy).
 
 services:
   aura-api:
@@ -10,15 +8,14 @@ services:
       dockerfile: Dockerfile
     container_name: aura-api
     restart: unless-stopped
-    expose:
-      - "5000"
+    ports:
+      - "5000:5000"
     environment:
       NODE_ENV: production
       PORT: 5000
       # Replace with your real values before / after Hostinger deploy
       MONGO_URI: mongodb+srv://USER:PASS@cluster.mongodb.net/aura_admin
-      # Browser origin(s) that load the site (VPS IP and/or domain)
-      CLIENT_URL: http://YOUR_VPS_IP,https://YOUR_DOMAIN,https://www.YOUR_DOMAIN
+      CLIENT_URL: https://nandysaura.com,https://www.nandysaura.com
       GOOGLE_CLIENT_ID: your-google-oauth-client-id.apps.googleusercontent.com
       CLOUDINARY_CLOUD_NAME: mxihlfki
       CLOUDINARY_API_KEY: your_api_key
@@ -38,16 +35,3 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
-
-  aura-web:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      args:
-        VITE_API_URL: /api
-    container_name: aura-web
-    restart: unless-stopped
-    ports:
-      - "80:80"
-    depends_on:
-      - aura-api
