@@ -46,7 +46,8 @@ app.use(
       if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
         return callback(null, true);
       }
-      return callback(new Error(`CORS blocked for origin: ${origin}`));
+      // Don't throw — throwing makes Express return 500 without CORS headers
+      return callback(null, false);
     },
   })
 );
