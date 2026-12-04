@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { Search, Heart, User, ShoppingBag, Menu, X, ChevronDown } from 'lucide-react';
 import { brandLogo } from '../../data/images';
 import { getStoredUser, USER_CHANGED_EVENT } from '../../data/userAuth';
@@ -26,10 +26,14 @@ const fallbackMenuSections = groupCategoriesByMenu([
 ]);
 
 const StoreHeader = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const [menuOpen, setMenuOpen] = useState(false);
   const [collectionsOpen, setCollectionsOpen] = useState(false);
   const [mobileCollectionsOpen, setMobileCollectionsOpen] = useState(false);
   const [menuSections, setMenuSections] = useState(fallbackMenuSections);
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
   const collectionsRef = useRef(null);
   const headerRef = useRef(null);
   const [banner, setBanner] = useState(() => {
@@ -110,6 +114,29 @@ const StoreHeader = () => {
 
   const closeCollections = () => setCollectionsOpen(false);
 
+  // Keep header search in sync with /collections?q=
+  useEffect(() => {
+    if (location.pathname === '/collections') {
+      setSearchQuery(searchParams.get('q') || '');
+      return;
+    }
+    if (!location.pathname.startsWith('/collections')) {
+      setSearchQuery('');
+    }
+  }, [location.pathname, searchParams]);
+
+  const submitSearch = (event) => {
+    event.preventDefault();
+    const q = searchQuery.trim();
+    setMenuOpen(false);
+    setMobileCollectionsOpen(false);
+    if (!q) {
+      navigate('/collections');
+      return;
+    }
+    navigate(`/collections?q=${encodeURIComponent(q)}`);
+  };
+
   useEffect(() => {
     let cancelled = false;
     const loadOfferBanner = () => {
@@ -167,10 +194,17 @@ const StoreHeader = () => {
   }, []);
 
   const searchField = (className) => (
-    <div className={className}>
+    <form className={className} role="search" onSubmit={submitSearch}>
       <Search size={16} aria-hidden="true" />
-      <input type="search" placeholder="Search anything..." aria-label="Search" />
-    </div>
+      <input
+        type="search"
+        placeholder="Search anything..."
+        aria-label="Search"
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        enterKeyHint="search"
+      />
+    </form>
   );
 
   return (
@@ -271,10 +305,12 @@ const StoreHeader = () => {
             </button>
             {collectionsOpen && (
               <div className="collections-dropdown">
-                <Link to="/collections" onClick={closeCollections}>Just Arrived</Link>
-                <Link to="/#bestsellers" onClick={closeCollections}>Best Sellers</Link>
+                <div className="collections-dropdown__col">
+                  <Link to="/collections" onClick={closeCollections}>Just Arrived</Link>
+                  <Link to="/#bestsellers" onClick={closeCollections}>Best Sellers</Link>
+                </div>
                 {menuSections.map((section) => (
-                  <React.Fragment key={section.menuName}>
+                  <div className="collections-dropdown__col" key={section.menuName}>
                     <span className="collections-dropdown__label">{section.menuName}</span>
                     {section.categories.map((category) => (
                       <Link
@@ -286,14 +322,14 @@ const StoreHeader = () => {
                         {category.name}
                       </Link>
                     ))}
-                  </React.Fragment>
+                  </div>
                 ))}
               </div>
             )}
           </div>
           <Link to="/about">ABOUT US</Link>
           <Link to="/contact">CONTACT US</Link>
-          <Link to="/returns-policy">RETURNS</Link>
+          <Link to="/returns-policy">TERMS &amp; CONDITIONS</Link>
         </div>
       </nav>
 
@@ -402,7 +438,7 @@ const StoreHeader = () => {
               setMobileCollectionsOpen(false);
             }}
           >
-            RETURNS &amp; POLICY
+            TERMS &amp; CONDITIONS
           </Link>
           <Link
             to="/wishlist"

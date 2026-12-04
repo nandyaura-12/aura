@@ -1,13 +1,27 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { fetchCustomers, updateCustomerStatusApi } from '../services/api';
-import { toast } from 'react-toastify';
+import { toast } from '../lib/toast';
 import { Search, User, ShieldAlert, CheckCircle } from 'lucide-react';
 import { formatInr } from '../data/catalog';
 
 const Customers = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [customers, setCustomers] = useState([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setSearch(searchParams.get('q') || '');
+  }, [searchParams]);
+
+  const updateSearch = (value) => {
+    setSearch(value);
+    const next = new URLSearchParams(searchParams);
+    if (value.trim()) next.set('q', value.trim());
+    else next.delete('q');
+    setSearchParams(next, { replace: true });
+  };
 
   const loadCustomers = async () => {
     try {
@@ -52,14 +66,22 @@ const Customers = () => {
             type="text"
             placeholder="Search name, email or phone…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => updateSearch(e.target.value)}
           />
         </div>
       </div>
 
       <div className="card-table-wrapper admin-mobile-table-wrap">
         <div className="table-container">
-          <table className="custom-table admin-mobile-table">
+          <table className="custom-table admin-mobile-table customers-table">
+            <colgroup>
+              <col style={{ width: '28%' }} />
+              <col style={{ width: '16%' }} />
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '16%' }} />
+            </colgroup>
             <thead>
               <tr>
                 <th>Customer</th>
@@ -67,7 +89,7 @@ const Customers = () => {
                 <th>Orders Placed</th>
                 <th>Total Spent</th>
                 <th>Status</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
+                <th className="th-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -93,7 +115,7 @@ const Customers = () => {
                         {cust.status}
                       </span>
                     </td>
-                    <td className="mobile-actions" data-label="Actions">
+                    <td className="td-actions mobile-actions" data-label="Actions">
                       <button
                         className={`btn ${cust.status === 'Active' ? 'btn-danger' : 'btn-secondary'}`}
                         style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}

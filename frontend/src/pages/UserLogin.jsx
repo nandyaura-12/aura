@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Lock } from 'lucide-react';
-import { toast } from 'react-toastify';
+import { toast } from '../lib/toast';
 import { GoogleOAuthProvider, useGoogleLogin } from '@react-oauth/google';
 import StoreHeader from '../components/store/StoreHeader';
 import StoreFooter from '../components/store/StoreFooter';

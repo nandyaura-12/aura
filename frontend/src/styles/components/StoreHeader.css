@@ -156,6 +156,7 @@
   font-size: 0.95rem;
   letter-spacing: 0.12em;
   font-weight: 600;
+  text-transform: uppercase;
   color: var(--ink);
 }
 
@@ -206,15 +207,19 @@
   top: calc(100% + 12px);
   left: 50%;
   transform: translateX(-50%);
-  min-width: 270px;
+  width: max-content;
+  max-width: min(720px, calc(100vw - 2rem));
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   box-shadow: 0 18px 40px rgba(26, 26, 20, 0.16);
-  padding: 0.55rem;
+  padding: 0.85rem 0.75rem;
   z-index: 130;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(160px, 1fr);
+  gap: 0.35rem 1.1rem;
+  align-items: start;
 }
 
 .collections-dropdown::before {
@@ -226,12 +231,25 @@
   height: 12px;
 }
 
+.collections-dropdown__col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 0.15rem;
+}
+
+.collections-dropdown__col + .collections-dropdown__col {
+  border-left: 1px solid var(--border);
+  padding-left: 1rem;
+}
+
 .nav-links-inner .collections-dropdown a {
   font-family: var(--font-sans);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 500;
   letter-spacing: 0.02em;
-  padding: 0.5rem 0.65rem;
+  text-transform: none;
+  padding: 0.38rem 0.55rem;
   border-radius: var(--radius-sm);
   white-space: nowrap;
 }
@@ -242,18 +260,18 @@
 }
 
 .collections-dropdown__label {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-dim);
-  padding: 0.65rem 0.65rem 0.3rem;
-  margin-top: 0.3rem;
-  border-top: 1px solid var(--border);
+  padding: 0.2rem 0.55rem 0.45rem;
+  margin: 0;
+  border-top: none;
 }
 
 .nav-links-inner .collections-dropdown a.collections-dropdown__sub {
-  padding-left: 1.35rem;
+  padding-left: 0.55rem;
   font-size: 0.84rem;
   color: var(--muted);
 }
@@ -284,6 +302,12 @@
 .mobile-nav a {
   letter-spacing: 0.1em;
   font-size: 0.9rem;
+  text-transform: uppercase;
+}
+
+.mobile-nav__sub a {
+  text-transform: none;
+  letter-spacing: 0.04em;
 }
 
 .mobile-nav__toggle {

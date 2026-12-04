@@ -1,5 +1,129 @@
 /* Orders — status filter dropdown + row status select */
 
+.orders-table col.col-order-id { width: 16%; }
+.orders-table col.col-customer { width: 20%; }
+.orders-table col.col-payment { width: 12%; }
+.orders-table col.col-status { width: 14%; }
+.orders-table col.col-total { width: 10%; }
+.orders-table col.col-date { width: 12%; }
+.orders-table col.col-actions { width: 16%; }
+
+.orders-table th.th-actions,
+.orders-table td.td-actions {
+  width: 16%;
+  text-align: left !important;
+}
+
+.orders-table td.td-actions .btn {
+  justify-content: flex-start;
+}
+
+/* Order details modal — neat line-item alignment */
+.order-invoice__meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding: 1rem;
+  background: var(--cream);
+  border-radius: var(--radius-md);
+}
+
+.order-invoice__label {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 0.25rem;
+}
+
+.order-invoice__name {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.order-invoice__muted {
+  font-size: 0.85rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.order-invoice__section-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 0 0 0.75rem;
+  color: var(--ink);
+}
+
+.order-invoice__items {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.5rem;
+}
+
+.order-invoice__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.order-invoice__item {
+  min-width: 0;
+  flex: 1;
+}
+
+.order-invoice__item-name {
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.order-invoice__item-total {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: right;
+  white-space: nowrap;
+  padding-top: 0.1rem;
+}
+
+.order-invoice__total--sub {
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.order-invoice__total--sub span:last-child {
+  color: var(--olive-deep);
+}
+
+.order-invoice__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--border);
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: var(--ink);
+}
+
+.order-invoice__total span:last-child {
+  color: var(--olive);
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .order-invoice__meta {
+    grid-template-columns: 1fr;
+  }
+}
+
 .status-dropdown {
   position: relative;
   flex-shrink: 0;

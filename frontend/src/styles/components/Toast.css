@@ -1,148 +1,102 @@
-/* React Toastify — olive & cream theme (no default blue chrome) */
-:root {
-  --toastify-color-info: #3d431e;
-  --toastify-color-success: #3d431e;
-  --toastify-color-warning: #9a7a35;
-  --toastify-color-error: #a63d3d;
-  --toastify-icon-color-info: #d4af37;
-  --toastify-icon-color-success: #d4af37;
-  --toastify-icon-color-warning: #fffaf0;
-  --toastify-icon-color-error: #fff7f2;
-  --toastify-color-progress-info: #d4af37;
-  --toastify-color-progress-success: #d4af37;
-  --toastify-color-progress-warning: rgba(255, 250, 240, 0.75);
-  --toastify-color-progress-error: rgba(255, 247, 242, 0.7);
-  --toastify-text-color-info: #f9f7f2;
-  --toastify-text-color-success: #f9f7f2;
+/* SweetAlert2 — Nandys Aura olive & cream theme */
+.aura-swal {
+  border-radius: 18px !important;
+  border: 1px solid rgba(197, 160, 89, 0.35);
+  background: #faf8f4 !important;
+  box-shadow: 0 22px 55px rgba(47, 52, 24, 0.22) !important;
+  font-family: var(--font-sans, 'Segoe UI', sans-serif);
+  padding: 1.5rem 1.35rem 1.25rem !important;
 }
 
-.Toastify__toast,
-.aura-toast {
-  border-radius: var(--radius-md);
-  font-family: var(--font-sans);
-  font-size: 0.88rem;
-  font-weight: 500;
-  line-height: 1.4;
-  box-shadow: 0 14px 34px rgba(26, 26, 20, 0.18);
-  padding: 0.85rem 0.95rem;
-  min-height: 0;
+.aura-swal__title {
+  font-family: var(--font-serif, Georgia, serif) !important;
+  font-size: 1.2rem !important;
+  font-weight: 600 !important;
+  color: #2f3418 !important;
+  line-height: 1.35 !important;
 }
 
-.Toastify__toast-body {
-  padding: 0;
-  align-items: flex-start;
-  gap: 0.65rem;
-  color: inherit;
+.aura-swal__text {
+  color: #6f6b63 !important;
+  font-size: 0.92rem !important;
 }
 
-.Toastify__toast.Toastify__toast--success {
-  background: var(--olive);
-  color: var(--cream);
+.aura-swal__actions {
+  gap: 0.65rem !important;
+  margin-top: 1rem !important;
 }
 
-.Toastify__toast.Toastify__toast--error {
-  background: #a63d3d;
-  color: #fff7f2;
+.aura-swal__confirm,
+.aura-swal__cancel {
+  border-radius: 9999px !important;
+  padding: 0.55rem 1.25rem !important;
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  cursor: pointer !important;
+  border: none !important;
+  margin: 0 !important;
 }
 
-.Toastify__toast.Toastify__toast--info {
-  background: var(--olive);
-  color: var(--cream);
+.aura-swal__confirm {
+  background: #3d431e !important;
+  color: #f9f7f2 !important;
 }
 
-.Toastify__toast.Toastify__toast--warning {
-  background: #9a7a35;
-  color: #fffaf0;
+.aura-swal__confirm:hover {
+  background: #2f3418 !important;
 }
 
-/* Icons — match toast text, kill default blue */
-.Toastify__toast-icon {
-  width: 1.15rem;
-  margin-inline-end: 0;
+.aura-swal__confirm--danger {
+  background: #a63d3d !important;
 }
 
-.Toastify__toast-icon svg {
-  fill: currentColor;
+.aura-swal__confirm--danger:hover {
+  background: #8f3232 !important;
 }
 
-.Toastify__toast--success .Toastify__toast-icon svg,
-.Toastify__toast--info .Toastify__toast-icon svg {
-  fill: var(--gold-soft);
+.aura-swal__cancel {
+  background: transparent !important;
+  color: #3d431e !important;
+  border: 1px solid rgba(61, 67, 30, 0.35) !important;
 }
 
-.Toastify__toast--error .Toastify__toast-icon svg {
-  fill: #fff7f2;
+.aura-swal__cancel:hover {
+  background: rgba(61, 67, 30, 0.06) !important;
 }
 
-.Toastify__toast--warning .Toastify__toast-icon svg {
-  fill: #fffaf0;
+.aura-swal .swal2-icon.swal2-success {
+  border-color: #c5a059;
+  color: #c5a059;
 }
 
-/* Progress bar — cream/gold, not blue */
-.Toastify__progress-bar {
-  background: rgba(255, 255, 255, 0.55);
+.aura-swal .swal2-icon.swal2-success [class^='swal2-success-line'] {
+  background-color: #c5a059 !important;
 }
 
-.Toastify__progress-bar--success,
-.Toastify__progress-bar--info {
-  background: var(--gold-soft);
+.aura-swal .swal2-icon.swal2-success .swal2-success-ring {
+  border-color: rgba(197, 160, 89, 0.35) !important;
 }
 
-.Toastify__progress-bar--error {
-  background: rgba(255, 247, 242, 0.7);
+.aura-swal .swal2-icon.swal2-error {
+  border-color: #a63d3d;
+  color: #a63d3d;
 }
 
-.Toastify__progress-bar--warning {
-  background: rgba(255, 250, 240, 0.75);
+.aura-swal .swal2-icon.swal2-error [class^='swal2-x-mark-line'] {
+  background-color: #a63d3d !important;
 }
 
-.Toastify__progress-bar--bg {
-  background: rgba(0, 0, 0, 0.18);
+.aura-swal .swal2-icon.swal2-warning {
+  border-color: #c5a059;
+  color: #9a7a35;
 }
 
-/* Close button — readable on dark olive */
-.Toastify__close-button {
-  color: var(--cream);
-  opacity: 0.85;
-  align-self: flex-start;
+.aura-swal .swal2-icon.swal2-info {
+  border-color: #3d431e;
+  color: #3d431e;
 }
 
-.Toastify__close-button:hover,
-.Toastify__close-button:focus {
-  opacity: 1;
-  color: var(--cream);
-}
-
-.Toastify__close-button > svg {
-  fill: currentColor;
-}
-
-/* Delete confirmation toast (replaces window.confirm) */
-.Toastify__toast.confirm-toast-wrap {
-  background: var(--white);
-  color: var(--ink);
-  border: 1px solid var(--border);
-  min-width: 320px;
-}
-
-.Toastify__toast.confirm-toast-wrap .Toastify__close-button {
-  color: var(--muted);
-}
-
-.confirm-toast p {
-  margin: 0 0 0.85rem;
-  font-size: 0.92rem;
-  font-weight: 600;
-  line-height: 1.45;
-}
-
-.confirm-toast__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-.confirm-toast__actions .btn {
-  padding: 0.45rem 0.95rem;
-  font-size: 0.82rem;
+.aura-swal .swal2-timer-progress-bar {
+  background: #c5a059 !important;
 }

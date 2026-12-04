@@ -29,27 +29,27 @@ const About = () => {
               About <em>Us</em>
             </h1>
             <p className="about-page-sub">
-              Antique &amp; temple jewellery inspired by the heirlooms of old South India.
+              Minimalist jewellery designed for everyday elegance and quiet confidence.
             </p>
           </div>
 
           <div className="about-hero-statement text-center">
             <h2 className="about-statement-headline">
-              Heirlooms made to be <em>worn again</em>,
+              Pieces made to be <em>worn every day</em>,
               <br />
-              and treasured for life.
+              and loved for years.
             </h2>
             <p className="about-statement-body">
-              Nandys Aura creates antique-finish temple jewellery by hand in India — nakshi,
+              Nandys Aura creates clean, minimalist jewellery by hand in India — refined lines,
               <br className="desktop-only-br" />
-              kemp and mango motifs made to be worn at celebrations and passed on.
+              soft finishes and timeless forms made to layer, gift and wear with ease.
             </p>
           </div>
 
           <div className="about-hero-banner">
             <img
               src={aboutImages.hero}
-              alt="Model wearing an antique temple necklace set"
+              alt="Model wearing a minimalist jewellery necklace"
               className="about-banner-img"
             />
           </div>
@@ -63,24 +63,24 @@ const About = () => {
             <div className="about-story-media">
               <img
                 src={aboutImages.story}
-                alt="Flatlay of handcrafted antique jewellery and traditional tools"
+                alt="Flatlay of handcrafted minimalist jewellery and studio tools"
               />
             </div>
             <div className="about-story-copy">
               <span className="about-pill">Our Story</span>
               <h2 className="about-section-title">
-                It began with a grandmother&apos;s
+                It began with a love for
                 <br />
-                temple haram.
+                quiet, beautiful pieces.
               </h2>
               <p className="story-para">
-                Nandys Aura began when we tried to recreate a treasured family heirloom — a
-                dull-antique Lakshmi haram that no new, shiny piece could match. Friends asked
-                for their own, and a small workshop slowly took shape.
+                Nandys Aura began when we looked for jewellery that felt modern yet lasting —
+                clean silhouettes that never shouted, only elevated every look. Friends asked
+                for their own, and a small studio slowly took shape.
               </p>
               <p className="story-para">
-                Today our small team still works the same way: fewer pieces, cast and carved
-                carefully, then antique-finished by hand so they look loved for generations.
+                Today our small team still works the same way: fewer pieces, thoughtfully
+                designed and finished by hand so they stay effortless for years to come.
               </p>
               <span className="story-signature">— Nandys Aura Founder</span>
             </div>
@@ -99,39 +99,41 @@ const About = () => {
               </h2>
             </div>
             <p className="craft-sub-text">
-              Each piece passes through master pairs of hands before it reaches yours.
+              Each piece passes through careful hands before it reaches yours.
             </p>
           </div>
 
           <div className="craft-cards-grid">
             <div className="craft-card">
               <div className="craft-media-wrap">
-                <img src={aboutImages.materials} alt="Antique-finish bangles stack" />
+                <img src={aboutImages.materials} alt="Minimalist jewellery materials and finishes" />
               </div>
               <h3 className="craft-card-title">Materials</h3>
               <p className="craft-card-text">
-                Brass alloy with a matte antique finish, kemp-style stones and faux pearls —
-                skin-friendly and lead-free, never bright or newly polished.
+                Thoughtfully chosen metals with soft, refined finishes and skin-friendly
+                materials — light to wear, never overdone.
               </p>
             </div>
 
             <div className="craft-card">
               <div className="craft-media-wrap">
-                <img src={aboutImages.shaping} alt="Artisan carving nakshi jewellery at a workbench" />
+                <img src={aboutImages.shaping} alt="Artisan shaping minimalist jewellery at a workbench" />
               </div>
               <h3 className="craft-card-title">Shaping</h3>
               <p className="craft-card-text">
-                Each Lakshmi, peacock and mango motif is cast and carved by hand using traditional nakshi techniques.
+                Each form is shaped with clean lines and balanced proportions so every piece
+                feels intentional and easy to style.
               </p>
             </div>
 
             <div className="craft-card">
               <div className="craft-media-wrap">
-                <img src={aboutImages.finishing} alt="Artisan applying an antique finish by hand" />
+                <img src={aboutImages.finishing} alt="Artisan finishing minimalist jewellery by hand" />
               </div>
               <h3 className="craft-card-title">Finishing</h3>
               <p className="craft-card-text">
-                Oxidised and antique-finished by hand, then inspected piece by piece before it leaves the workshop.
+                Hand-finished and inspected piece by piece so the polish, edges and feel stay
+                consistently refined.
               </p>
             </div>
           </div>
@@ -149,9 +151,9 @@ const About = () => {
               <div className="value-icon-circle">
                 <Gem size={22} strokeWidth={1.5} />
               </div>
-              <h3 className="value-card-title">True antique character</h3>
+              <h3 className="value-card-title">True minimal character</h3>
               <p className="value-card-text">
-                A dull, aged finish modelled on real heirlooms — never bright, shiny or mass-polished.
+                Clean silhouettes and quiet detail — never loud, cluttered or overdesigned.
               </p>
             </div>
 
@@ -159,9 +161,9 @@ const About = () => {
               <div className="value-icon-circle">
                 <Sparkles size={22} strokeWidth={1.5} />
               </div>
-              <h3 className="value-card-title">Heritage design</h3>
+              <h3 className="value-card-title">Timeless design</h3>
               <p className="value-card-text">
-                Temple, nakshi and vintage motifs drawn from old South Indian family jewellery.
+                Modern, wearable forms made to layer for everyday looks and special moments.
               </p>
             </div>
 
@@ -171,7 +173,7 @@ const About = () => {
               </div>
               <h3 className="value-card-title">Genuine care</h3>
               <p className="value-card-text">
-                Antique-finish care guidance, re-finishing and repair support, with a real person ready to help.
+                Simple care guidance, thoughtful support and a real person ready to help.
               </p>
             </div>
           </div>
@@ -183,7 +185,7 @@ const About = () => {
         <div className="store-container text-center">
           <div className="quote-featured-block">
             <blockquote className="featured-quote-serif">
-              “The temple haram looks exactly like my grandmother&apos;s heirloom — I wore it all through my wedding.”
+              “The pieces feel so light and elegant — I wear them every day and they still look new.”
             </blockquote>
             <span className="featured-quote-author">PRIYA SHARMA · MUMBAI</span>
           </div>
@@ -198,7 +200,7 @@ const About = () => {
                 ))}
               </div>
               <p className="review-trio-body">
-                Beautiful packaging, and the mango mala paired perfectly with my silk saree.
+                Beautiful packaging, and the minimal necklace layered perfectly with my everyday look.
               </p>
               <span className="review-trio-buyer">Ananya R. · Verified buyer</span>
             </div>
@@ -210,7 +212,7 @@ const About = () => {
                 ))}
               </div>
               <p className="review-trio-body">
-                They exchanged my kada for the right bangle size quickly, and the team was so warm to deal with.
+                They exchanged my bracelet for the right size quickly, and the team was so warm to deal with.
               </p>
               <span className="review-trio-buyer">Meera K. · Verified buyer</span>
             </div>
@@ -234,7 +236,7 @@ const About = () => {
       <section className="about-cta-banner">
         <img
           src={aboutImages.ctaBg}
-          alt="Handcrafted antique temple jewellery — harams, jhumkas and bangles"
+          alt="Handcrafted minimalist jewellery — necklaces, earrings and bracelets"
           className="cta-banner-bg-img"
         />
         <div className="cta-banner-overlay" />
@@ -246,10 +248,10 @@ const About = () => {
             <span className="cta-period-white">.</span>
           </h2>
           <p className="cta-banner-sub">
-            Harams, jhumkas, chokers and kadas — hand-finished and ready to wear.
+            Necklaces, earrings, rings and bracelets — hand-finished and ready to wear.
           </p>
           <Link to="/collections" className="cta-banner-btn">
-            EXPLORE ANTIQUE JEWELLERY <ArrowRight size={15} strokeWidth={1.75} />
+            EXPLORE MINIMALIST JEWELLERY <ArrowRight size={15} strokeWidth={1.75} />
           </Link>
         </div>
       </section>

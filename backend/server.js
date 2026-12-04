@@ -13,6 +13,7 @@ import offerRoutes from './routes/offerRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
+import shippingRoutes from './routes/shippingRoutes.js';
 
 dotenv.config();
 
@@ -25,34 +26,50 @@ const __dirname = path.dirname(__filename);
 // Connect Database
 connectDB();
 
-// Middleware — Hostinger origins from CLIENT_URL + local Vite ports
-const allowedOrigins = [
-  ...(process.env.CLIENT_URL || 'http://localhost:5173')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean),
-  'http://localhost:5173',
-  'http://localhost:5174',
-  'http://localhost:5175',
-  'http://127.0.0.1:5173',
-  'http://127.0.0.1:5174',
-  'http://127.0.0.1:5175',
-];
+// Middleware — production CLIENT_URL origins + local Vite (category image uploads, etc.)
+const normalizeOrigin = (value = '') => String(value).trim().replace(/\/$/, '');
+const allowedOrigins = new Set(
+  [
+    ...(process.env.CLIENT_URL || 'http://localhost:5173').split(','),
+    'http://localhost:5173',
+    'http://localhost:5174',
+    'http://localhost:5175',
+    'http://127.0.0.1:5173',
+    'http://127.0.0.1:5174',
+    'http://127.0.0.1:5175',
+  ]
+    .map(normalizeOrigin)
+    .filter(Boolean)
+);
+
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true;
+  const normalized = normalizeOrigin(origin);
+  if (allowedOrigins.has('*') || allowedOrigins.has(normalized)) return true;
+  // Any local Vite / tool port during development
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalized);
+};
 
 app.use(
   cors({
     origin(origin, callback) {
       // Allow non-browser clients (curl, health checks) with no Origin header
-      if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
-        return callback(null, true);
+      if (isAllowedOrigin(origin)) {
+        // Reflect the exact Origin so browser accepts multipart upload responses
+        return callback(null, origin || true);
       }
-      // Don't throw — throwing makes Express return 500 without CORS headers
+      // Don't throw — throwing becomes "CORS blocked for origin: …" 500s without headers
       return callback(null, false);
     },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    exposedHeaders: ['Content-Type'],
+    credentials: true,
+    maxAge: 86400,
   })
 );
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 // Product images stored on disk (Docker volume) — no Cloudinary
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -80,11 +97,18 @@ app.use('/api/offers', offerRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/shipping', shippingRoutes);
 
-// Error handling middleware
+// Error handling middleware (keep CORS headers so upload failures are readable)
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(500).json({ message: err.message || 'Internal Server Error' });
+  const origin = req.headers.origin;
+  if (isAllowedOrigin(origin) && origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  }
+  const status = err.name === 'MulterError' ? 400 : err.status || 500;
+  res.status(status).json({ message: err.message || 'Internal Server Error' });
 });
 
 app.listen(PORT, () => {

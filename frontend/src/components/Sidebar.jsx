@@ -192,6 +192,7 @@ const Sidebar = ({ expanded, onToggle, onSetExpanded, dragWidth, setDragWidth, h
     { path: '/admin/settings#banner', label: 'Store banner' },
     { path: '/admin/settings#contact', label: 'Contact details' },
     { path: '/admin/settings#festival', label: 'Festival popup' },
+    { path: '/admin/settings#shipping', label: 'Delivery charges' },
   ];
 
   return (

@@ -89,12 +89,12 @@ export const initialAddresses = [
     label: 'Home',
     firstName: 'Amelia',
     lastName: 'Hart',
-    street: '120 Prince St',
-    apartment: 'Apt 4B',
-    city: 'New York',
-    state: 'NY',
-    zip: '10012',
-    phone: '+1 (212) 555-0184',
+    street: '24 Cathedral Road',
+    apartment: '',
+    city: 'Chennai',
+    state: 'TN',
+    zip: '600086',
+    phone: '+91 98765 43210',
     isDefault: true,
   },
   {
@@ -102,19 +102,19 @@ export const initialAddresses = [
     label: 'Studio',
     firstName: 'Amelia',
     lastName: 'Hart',
-    street: '48 Wooster St',
-    apartment: 'Floor 3',
-    city: 'New York',
-    state: 'NY',
-    zip: '10013',
-    phone: '+1 (212) 555-0127',
+    street: '15 DB Road, RS Puram',
+    apartment: '',
+    city: 'Coimbatore',
+    state: 'TN',
+    zip: '641002',
+    phone: '+91 98765 43127',
     isDefault: false,
   },
 ];
 
 export const initialContact = {
   email: 'you@example.com',
-  phone: '+1 (555) 000-0000',
+  phone: '+91 98765 43210',
 };
 
 export const emptyAddress = {

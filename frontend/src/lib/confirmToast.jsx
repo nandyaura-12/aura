@@ -1,55 +1,25 @@
-import React from 'react';
-import { toast } from 'react-toastify';
+import Swal from 'sweetalert2';
 
 /**
- * React-toast replacement for window.confirm().
- * Resolves true when the user clicks the confirm button, false otherwise.
+ * SweetAlert confirm — resolves true when confirmed, false otherwise.
  */
 export const confirmToast = (message, { confirmLabel = 'Delete' } = {}) =>
-  new Promise((resolve) => {
-    let settled = false;
-    const settle = (value) => {
-      if (settled) return;
-      settled = true;
-      resolve(value);
-    };
-
-    toast(
-      ({ closeToast }) => (
-        <div className="confirm-toast">
-          <p>{message}</p>
-          <div className="confirm-toast__actions">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => {
-                settle(false);
-                closeToast();
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={() => {
-                settle(true);
-                closeToast();
-              }}
-            >
-              {confirmLabel}
-            </button>
-          </div>
-        </div>
-      ),
-      {
-        position: 'top-center',
-        autoClose: false,
-        closeOnClick: false,
-        closeButton: false,
-        draggable: false,
-        className: 'confirm-toast-wrap',
-        onClose: () => settle(false),
-      }
-    );
-  });
+  Swal.fire({
+    icon: 'warning',
+    title: message,
+    showCancelButton: true,
+    focusCancel: true,
+    confirmButtonText: confirmLabel,
+    cancelButtonText: 'Cancel',
+    reverseButtons: true,
+    buttonsStyling: false,
+    customClass: {
+      popup: 'aura-swal',
+      title: 'aura-swal__title',
+      htmlContainer: 'aura-swal__text',
+      confirmButton: 'aura-swal__confirm aura-swal__confirm--danger',
+      cancelButton: 'aura-swal__cancel',
+      actions: 'aura-swal__actions',
+      icon: 'aura-swal__icon',
+    },
+  }).then((result) => Boolean(result.isConfirmed));

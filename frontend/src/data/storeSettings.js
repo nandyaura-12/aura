@@ -17,6 +17,17 @@ export const DEFAULT_STORE_SETTINGS = {
   festivalEnabled: true,
   festivalDelayMs: 1200,
   festivalShowAgain: 'session', // 'session' | 'forever'
+  // Delivery charges (also synced to API when backend supports /api/shipping)
+  shippingEnabled: true,
+  shippingOriginPincode: '600001',
+  shippingOriginLabel: 'Chennai warehouse',
+  shippingFreeMin: 0,
+  shippingSlabs: [
+    { maxKm: 50, charge: 49 },
+    { maxKm: 150, charge: 99 },
+    { maxKm: 400, charge: 149 },
+    { maxKm: null, charge: 249 },
+  ],
 };
 
 const readRaw = () => {
@@ -31,6 +42,16 @@ const readRaw = () => {
 export const getStoreSettings = () => ({
   ...DEFAULT_STORE_SETTINGS,
   ...(readRaw() || {}),
+});
+
+export const getShippingSettings = (store = getStoreSettings()) => ({
+  enabled: store.shippingEnabled !== false,
+  originPincode: store.shippingOriginPincode || DEFAULT_STORE_SETTINGS.shippingOriginPincode,
+  originLabel: store.shippingOriginLabel || DEFAULT_STORE_SETTINGS.shippingOriginLabel,
+  freeShippingMin: Math.max(0, Number(store.shippingFreeMin) || 0),
+  slabs: Array.isArray(store.shippingSlabs) && store.shippingSlabs.length
+    ? store.shippingSlabs
+    : DEFAULT_STORE_SETTINGS.shippingSlabs,
 });
 
 export const saveStoreSettings = (partial) => {

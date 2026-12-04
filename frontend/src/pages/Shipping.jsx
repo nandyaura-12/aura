@@ -66,6 +66,11 @@ const Shipping = () => {
       setFormError('Fill in every field except apartment.');
       return;
     }
+    const pin = String(draft.zip).replace(/\D/g, '');
+    if (!/^\d{6}$/.test(pin)) {
+      setFormError('Enter a valid 6-digit Indian pincode for delivery charges.');
+      return;
+    }
     saveAddress(
       {
         ...draft,
@@ -76,7 +81,7 @@ const Shipping = () => {
         apartment: draft.apartment.trim(),
         city: draft.city.trim(),
         state: draft.state.trim().toUpperCase(),
-        zip: draft.zip.trim(),
+        zip: pin,
         phone: draft.phone.trim(),
       },
       editingId
@@ -276,11 +281,16 @@ const Shipping = () => {
                         />
                       </label>
                       <label className="co-field">
-                        <span>ZIP</span>
+                        <span>Pincode</span>
                         <input
                           className="co-input"
                           value={draft.zip}
-                          onChange={(event) => updateDraft('zip', event.target.value)}
+                          onChange={(event) =>
+                            updateDraft('zip', event.target.value.replace(/\D/g, '').slice(0, 6))
+                          }
+                          inputMode="numeric"
+                          maxLength={6}
+                          placeholder="600001"
                           autoComplete="postal-code"
                         />
                       </label>

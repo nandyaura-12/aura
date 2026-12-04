@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '../lib/toast';
 
 const STORAGE_KEY = 'aura-wishlist-v1';
 const WishlistContext = createContext(null);

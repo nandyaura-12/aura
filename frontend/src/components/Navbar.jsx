@@ -4,7 +4,7 @@ import { Search, Bell, Sparkles, LogOut, ChevronDown, Menu, X } from 'lucide-rea
 import { logoutAdmin } from '../data/adminAuth';
 import '../styles/components/Navbar.css';
 
-const Navbar = ({ searchTerm, setSearchTerm, onToggleSidebar, sidebarOpen }) => {
+const Navbar = ({ searchTerm, setSearchTerm, onSearchSubmit, onToggleSidebar, sidebarOpen }) => {
   const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef(null);
@@ -43,15 +43,17 @@ const Navbar = ({ searchTerm, setSearchTerm, onToggleSidebar, sidebarOpen }) => 
         >
           {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
-        <div className="search-box">
-          <Search size={18} />
+        <form className="search-box" role="search" onSubmit={onSearchSubmit}>
+          <Search size={18} aria-hidden="true" />
           <input
-            type="text"
+            type="search"
             placeholder="Search pieces, orders, SKU..."
+            aria-label="Search admin"
             value={searchTerm || ''}
             onChange={(e) => setSearchTerm && setSearchTerm(e.target.value)}
+            enterKeyHint="search"
           />
-        </div>
+        </form>
       </div>
 
       <div className="navbar-actions">

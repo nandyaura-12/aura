@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Heart, ShoppingBag, Trash2 } from 'lucide-react';
-import { toast } from 'react-toastify';
+import { toast } from '../lib/toast';
 import StoreHeader from '../components/store/StoreHeader';
 import StoreFooter from '../components/store/StoreFooter';
 import { useWishlist } from '../context/WishlistContext';

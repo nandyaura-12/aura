@@ -126,7 +126,6 @@ const Cart = () => {
               cta="Proceed to Checkout"
               ctaTo="/checkout/shipping"
               showPromo
-              showGift
             />
           </div>
         </div>

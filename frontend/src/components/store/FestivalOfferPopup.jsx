@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { X, Copy, Check, Sparkles, PartyPopper } from 'lucide-react';
 import { fetchOffers } from '../../services/api';
@@ -7,6 +7,30 @@ import { getStoreSettings, STORE_SETTINGS_CHANGED } from '../../data/storeSettin
 import '../../styles/components/FestivalOfferPopup.css';
 
 const DISMISS_KEY = 'nandys-festival-popup-dismissed';
+const FAB_POS_KEY = 'nandys-festival-fab-pos';
+const DRAG_THRESHOLD = 6;
+
+const clampFabPos = (x, y, w, h) => {
+  const pad = 8;
+  const maxX = Math.max(pad, window.innerWidth - w - pad);
+  const maxY = Math.max(pad, window.innerHeight - h - pad);
+  return {
+    x: Math.min(maxX, Math.max(pad, x)),
+    y: Math.min(maxY, Math.max(pad, y)),
+  };
+};
+
+const readSavedFabPos = () => {
+  try {
+    const raw = localStorage.getItem(FAB_POS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.x !== 'number' || typeof parsed?.y !== 'number') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+};
 
 const isWithinDates = (o) => {
   const now = Date.now();
@@ -42,6 +66,15 @@ const FestivalOfferPopup = () => {
   const [visible, setVisible] = useState(false);
   const [copied, setCopied] = useState(false);
   const [settings, setSettings] = useState(() => getStoreSettings());
+  const [fabPos, setFabPos] = useState(() => readSavedFabPos());
+  const [dragging, setDragging] = useState(false);
+  const fabRef = useRef(null);
+  const dragRef = useRef(null);
+
+  const openManually = () => {
+    setCopied(false);
+    setVisible(true);
+  };
 
   useEffect(() => {
     const refresh = () => setSettings(getStoreSettings());
@@ -52,6 +85,76 @@ const FestivalOfferPopup = () => {
       window.removeEventListener('storage', refresh);
     };
   }, []);
+
+  // Keep FAB inside viewport after resize / restore
+  useEffect(() => {
+    const keepInView = () => {
+      const el = fabRef.current;
+      if (!el) return;
+      const { width, height } = el.getBoundingClientRect();
+      setFabPos((prev) => {
+        if (!prev) return prev;
+        const next = clampFabPos(prev.x, prev.y, width, height);
+        if (next.x === prev.x && next.y === prev.y) return prev;
+        try {
+          localStorage.setItem(FAB_POS_KEY, JSON.stringify(next));
+        } catch { /* ignore */ }
+        return next;
+      });
+    };
+    keepInView();
+    window.addEventListener('resize', keepInView);
+    return () => window.removeEventListener('resize', keepInView);
+  }, [visible, offer]);
+
+  const onFabPointerDown = (e) => {
+    if (e.button !== 0) return;
+    const el = fabRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: rect.left,
+      originY: rect.top,
+      width: rect.width,
+      height: rect.height,
+      moved: false,
+    };
+    el.setPointerCapture?.(e.pointerId);
+    setDragging(true);
+  };
+
+  const onFabPointerMove = (e) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    drag.moved = true;
+    e.preventDefault();
+    setFabPos(clampFabPos(drag.originX + dx, drag.originY + dy, drag.width, drag.height));
+  };
+
+  const endFabDrag = (e) => {
+    const drag = dragRef.current;
+    if (!drag || (e && drag.pointerId !== e.pointerId)) return;
+    const moved = drag.moved;
+    dragRef.current = null;
+    setDragging(false);
+    if (moved) {
+      setFabPos((prev) => {
+        if (!prev) return prev;
+        try {
+          localStorage.setItem(FAB_POS_KEY, JSON.stringify(prev));
+        } catch { /* ignore */ }
+        return prev;
+      });
+      return;
+    }
+    openManually();
+  };
 
   const festivalEnabled =
     settings.festivalEnabled !== false && festivalOfferConfig.enabled !== false;
@@ -78,8 +181,6 @@ const FestivalOfferPopup = () => {
       store.setItem(DISMISS_KEY, dismissId);
     } catch { /* ignore */ }
   }, [dismissId, festivalShowAgain]);
-
-  const openManually = () => { setCopied(false); setVisible(true); };
 
   // Admin la showAsPopup set panna offer-a edukkanum
   useEffect(() => {
@@ -155,9 +256,24 @@ const FestivalOfferPopup = () => {
 
   return (
     <>
-      {/* Festival Offer Button — click panna popup open aagum */}
+      {/* Festival Offer Button — drag to move, tap to open popup */}
       {!visible && (
-        <button type="button" className="fest-fab" onClick={openManually} aria-label="Open festival offer">
+        <button
+          type="button"
+          ref={fabRef}
+          className={`fest-fab${dragging ? ' is-dragging' : ''}`}
+          style={
+            fabPos
+              ? { left: fabPos.x, top: fabPos.y, right: 'auto', bottom: 'auto' }
+              : undefined
+          }
+          onPointerDown={onFabPointerDown}
+          onPointerMove={onFabPointerMove}
+          onPointerUp={endFabDrag}
+          onPointerCancel={endFabDrag}
+          aria-label="Open festival offer. Drag to move."
+          title="Drag to move · Tap to open"
+        >
           <PartyPopper size={16} /> Festival Offer
         </button>
       )}

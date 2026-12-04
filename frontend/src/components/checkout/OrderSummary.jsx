@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Gift, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { formatMoney } from '../../data/checkout';
 import { useCart } from '../../context/CartContext';
 
@@ -10,13 +10,32 @@ const OrderSummary = ({
   ctaTo,
   onCta,
   showPromo = false,
-  showGift = false,
   disabled = false,
 }) => {
-  const { items, totals, promoCode, applyPromo, clearPromo } = useCart();
+  const { items, totals, promoCode, applyPromo, clearPromo, shippingQuote, selectedAddress } =
+    useCart();
   const [code, setCode] = useState(promoCode);
   const [message, setMessage] = useState('');
   const [messageTone, setMessageTone] = useState('');
+
+  const renderShipping = (group) => {
+    if (shippingQuote?.loading) {
+      return <strong>Calculating…</strong>;
+    }
+    if (shippingQuote?.error && selectedAddress) {
+      return <strong className="co-tax">{shippingQuote.error}</strong>;
+    }
+    if (!selectedAddress) {
+      return <strong className="co-muted">At checkout</strong>;
+    }
+    if (group.shipping > 0) {
+      return <strong>{formatMoney(group.shipping, group.currency)}</strong>;
+    }
+    if (shippingQuote?.freeApplied || group.shipping === 0) {
+      return <strong className="co-free">Free</strong>;
+    }
+    return <strong className="co-free">Free</strong>;
+  };
 
   const handlePromo = (event) => {
     event.preventDefault();
@@ -75,9 +94,17 @@ const OrderSummary = ({
             <strong>{formatMoney(group.subtotal, group.currency)}</strong>
           </div>
           <div className="co-figure">
-            <span>Shipping</span>
-            <strong className="co-free">Free</strong>
+            <span>
+              Shipping
+              {shippingQuote?.distanceKm != null && selectedAddress
+                ? ` · ~${shippingQuote.distanceKm} km`
+                : ''}
+            </span>
+            {renderShipping(group)}
           </div>
+          {shippingQuote?.message && selectedAddress && !shippingQuote.loading && !shippingQuote.error && (
+            <p className="co-shipping-note">{shippingQuote.message}</p>
+          )}
           {group.discount > 0 && (
             <div className="co-figure">
               <span>Discount ({promoCode})</span>
@@ -124,12 +151,6 @@ const OrderSummary = ({
         <Lock size={14} strokeWidth={1.75} />
         Secure checkout, encrypted payment
       </p>
-      {showGift && (
-        <p className="co-assurance">
-          <Gift size={14} strokeWidth={1.75} />
-          Free delivery in protective antique gift packaging
-        </p>
-      )}
     </aside>
   );
 };

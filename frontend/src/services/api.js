@@ -82,4 +82,10 @@ export const uploadImageApi = (file) => {
   });
 };
 
+// Shipping / delivery charges
+export const fetchShippingConfigApi = () => api.get(`/shipping/config`);
+export const updateShippingConfigApi = (config) => api.put(`/shipping/config`, config);
+export const quoteShippingApi = (pincode, subtotal = 0) =>
+  api.post(`/shipping/quote`, { pincode, subtotal });
+
 export default api;

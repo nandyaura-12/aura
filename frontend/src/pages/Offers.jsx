@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { fetchOffers, createOfferApi, updateOfferApi, deleteOfferApi, uploadImageApi } from '../services/api';
 import Modal from '../components/Modal';
-import { toast } from 'react-toastify';
+import { toast } from '../lib/toast';
 import { confirmToast } from '../lib/confirmToast';
 import { Plus, Tag, Edit2, Trash2, Calendar, Upload, Megaphone, Eye, X } from 'lucide-react';
 import '../styles/components/FestivalOfferPopup.css';

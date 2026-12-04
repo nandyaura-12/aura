@@ -11,10 +11,13 @@ import {
   createCashfreeSessionApi,
   createOrderApi,
   fetchOffers,
+  quoteShippingApi,
   verifyCashfreePaymentApi,
 } from '../services/api';
+import { getShippingSettings, STORE_SETTINGS_CHANGED } from '../data/storeSettings';
+import { quoteLocalShipping } from '../lib/shippingQuote';
 
-const STORAGE_KEY = 'aura-checkout-v3';
+const STORAGE_KEY = 'aura-checkout-v4';
 const PENDING_CASHFREE_KEY = 'aura-cashfree-pending';
 const CartContext = createContext(null);
 
@@ -53,7 +56,7 @@ const loadState = () => {
   }
 };
 
-const buildTotals = (items, discountRate, discountFixed = 0) => {
+const buildTotals = (items, discountRate, discountFixed = 0, shippingAmount = 0) => {
   const groups = new Map();
   items.forEach((item) => {
     const current = groups.get(item.currency) || {
@@ -66,13 +69,18 @@ const buildTotals = (items, discountRate, discountFixed = 0) => {
     groups.set(item.currency, current);
   });
 
-  return [...groups.values()].map((group) => {
+  const list = [...groups.values()];
+  return list.map((group, index) => {
     const rateDiscount = roundMoney(group.subtotal * discountRate);
     const fixed = group.currency === 'INR' || groups.size === 1 ? discountFixed : 0;
     const discount = roundMoney(Math.min(group.subtotal, rateDiscount + fixed));
     const taxable = roundMoney(group.subtotal - discount);
     const tax = roundMoney(taxable * TAX_RATE);
-    const shipping = 0;
+    // Apply delivery charge once on the INR group (or the only / first group).
+    const shipping =
+      group.currency === 'INR' || (list.length === 1 && index === 0) || (index === 0 && !list.some((g) => g.currency === 'INR'))
+        ? roundMoney(Math.max(0, Number(shippingAmount) || 0))
+        : 0;
     const total = roundMoney(taxable + shipping + tax);
     return { ...group, discount, tax, shipping, total };
   });
@@ -81,6 +89,16 @@ const buildTotals = (items, discountRate, discountFixed = 0) => {
 export const CartProvider = ({ children }) => {
   const [state, setState] = useState(loadState);
   const [offers, setOffers] = useState([]);
+  const [shippingQuote, setShippingQuote] = useState({
+    amount: 0,
+    distanceKm: null,
+    message: '',
+    loading: false,
+    error: '',
+    pincode: '',
+    freeApplied: false,
+  });
+  const [shippingSettingsVersion, setShippingSettingsVersion] = useState(0);
 
   useEffect(() => {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -98,9 +116,85 @@ export const CartProvider = ({ children }) => {
     };
   }, []);
 
+  const taxableSubtotal = useMemo(() => {
+    const groups = buildTotals(state.items, state.discountRate, state.discountFixed || 0, 0);
+    return groups.reduce((sum, group) => sum + (group.subtotal - group.discount), 0);
+  }, [state.items, state.discountRate, state.discountFixed]);
+
+  const selectedAddress = useMemo(
+    () => state.addresses.find((item) => item.id === state.selectedAddressId) || null,
+    [state.addresses, state.selectedAddressId]
+  );
+
+  useEffect(() => {
+    const bump = () => setShippingSettingsVersion((n) => n + 1);
+    window.addEventListener(STORE_SETTINGS_CHANGED, bump);
+    window.addEventListener('storage', bump);
+    return () => {
+      window.removeEventListener(STORE_SETTINGS_CHANGED, bump);
+      window.removeEventListener('storage', bump);
+    };
+  }, []);
+
+  useEffect(() => {
+    const pin = String(selectedAddress?.zip || '').replace(/\D/g, '');
+    if (!/^\d{6}$/.test(pin)) {
+      setShippingQuote({
+        amount: 0,
+        distanceKm: null,
+        message: selectedAddress ? 'Enter a valid 6-digit Indian pincode' : '',
+        loading: false,
+        error: selectedAddress && pin ? 'Invalid pincode' : '',
+        pincode: pin,
+        freeApplied: false,
+      });
+      return undefined;
+    }
+
+    let cancelled = false;
+    setShippingQuote((prev) => ({ ...prev, loading: true, error: '', pincode: pin }));
+
+    const applyQuote = (data) => {
+      if (cancelled) return;
+      setShippingQuote({
+        amount: Number(data.amount) || 0,
+        distanceKm: data.distanceKm ?? null,
+        message: data.message || '',
+        loading: false,
+        error: data.ok === false ? data.message || 'Invalid pincode' : '',
+        pincode: pin,
+        freeApplied: Boolean(data.freeApplied),
+      });
+    };
+
+    const timer = setTimeout(async () => {
+      // Local admin settings first (works before /api/shipping is deployed).
+      try {
+        const local = await quoteLocalShipping(getShippingSettings(), pin, taxableSubtotal);
+        applyQuote(local);
+      } catch {
+        /* ignore */
+      }
+      quoteShippingApi(pin, taxableSubtotal)
+        .then((res) => applyQuote(res.data || {}))
+        .catch(() => {});
+    }, 280);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [selectedAddress, taxableSubtotal, shippingSettingsVersion]);
+
   const totals = useMemo(
-    () => buildTotals(state.items, state.discountRate, state.discountFixed || 0),
-    [state.items, state.discountRate, state.discountFixed]
+    () =>
+      buildTotals(
+        state.items,
+        state.discountRate,
+        state.discountFixed || 0,
+        shippingQuote.amount
+      ),
+    [state.items, state.discountRate, state.discountFixed, shippingQuote.amount]
   );
 
   const itemCount = state.items.reduce((sum, item) => sum + item.qty, 0);
@@ -246,6 +340,11 @@ export const CartProvider = ({ children }) => {
     const customerName = `${address.firstName} ${address.lastName}`.trim();
     const customerPhone = state.contact.phone || address.phone || '';
 
+    const destinationPincode = String(address.zip || '').replace(/\D/g, '');
+    const shippingAmount = roundMoney(
+      totals.reduce((sum, group) => sum + (group.shipping || 0), 0)
+    );
+
     return {
       address,
       totalAmount,
@@ -256,6 +355,8 @@ export const CartProvider = ({ children }) => {
         shippingAddress: addressSummary(address),
         paymentMethod: 'cashfree',
         totalAmount,
+        shippingAmount,
+        destinationPincode,
         items: state.items.map((item) => ({
           productId: item.id,
           productName: item.title,
@@ -361,7 +462,8 @@ export const CartProvider = ({ children }) => {
     ...state,
     totals,
     itemCount,
-    selectedAddress: state.addresses.find((item) => item.id === state.selectedAddressId) || null,
+    shippingQuote,
+    selectedAddress,
     updateQty,
     removeItem,
     addItem,

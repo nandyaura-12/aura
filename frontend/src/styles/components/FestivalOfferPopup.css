@@ -4,11 +4,18 @@
   display: inline-flex; align-items: center; gap: .45rem;
   background: var(--olive); color: #fff; border: 1px solid var(--gold);
   border-radius: var(--radius-pill); padding: .65rem 1.1rem;
-  font-size: .82rem; font-weight: 700; letter-spacing: .04em; cursor: pointer;
+  font-size: .82rem; font-weight: 700; letter-spacing: .04em;
+  cursor: grab; touch-action: none; user-select: none;
   box-shadow: 0 10px 26px rgba(47,52,24,.35);
   animation: festFabIn .3s ease;
 }
-.fest-fab:hover { background: var(--olive-deep); transform: translateY(-1px); }
+.fest-fab:hover { background: var(--olive-deep); }
+.fest-fab.is-dragging {
+  cursor: grabbing;
+  animation: none;
+  transform: scale(1.03);
+  box-shadow: 0 14px 32px rgba(47,52,24,.45);
+}
 @keyframes festFabIn { from { opacity: 0; transform: translateY(10px) } }
 .fest-overlay {
   position: fixed; inset: 0; z-index: 1000;

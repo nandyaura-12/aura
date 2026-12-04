@@ -1,8 +1,10 @@
 .admin-settings {
-  max-width: 760px;
+  width: 100%;
+  max-width: 920px;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  box-sizing: border-box;
 }
 
 .settings-card {
@@ -167,6 +169,55 @@
   border-radius: 10px;
 }
 
+.settings-slabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.settings-slabs__head,
+.settings-slabs__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 44px;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.settings-slabs__head {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.settings-slabs__remove {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  color: #9a4a4a;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.settings-slabs__remove:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.settings-slabs__remove:not(:disabled):hover {
+  background: rgba(180, 60, 60, 0.08);
+}
+
+.settings-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 @media (max-width: 720px) {
   .settings-card {
     padding: 1.25rem;
@@ -184,5 +235,10 @@
   .settings-actions .btn {
     width: 100%;
     justify-content: center;
+  }
+
+  .settings-slabs__head,
+  .settings-slabs__row {
+    grid-template-columns: 1fr 1fr 40px;
   }
 }

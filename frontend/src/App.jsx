@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
@@ -30,19 +30,45 @@ import Account from './pages/Account';
 import Wishlist from './pages/Wishlist';
 import FestivalOfferPopup from './components/store/FestivalOfferPopup';
 import { isAdminLoggedIn } from './data/adminAuth';
-import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import 'sweetalert2/dist/sweetalert2.min.css';
 import './styles/pages/AdminLayout.css';
 import './styles/components/AdminShared.css';
 import './styles/components/Toast.css';
 
 function AdminLayout() {
   const location = useLocation();
-  const [searchTerm, setSearchTerm] = useState('');
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get('q') || '');
   // Sidebar starts collapsed on every screen — hover/touch opens it.
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [sidebarDragWidth, setSidebarDragWidth] = useState(null);
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
+
+  useEffect(() => {
+    setSearchTerm(searchParams.get('q') || '');
+  }, [location.pathname, searchParams]);
+
+  const submitAdminSearch = (event) => {
+    event?.preventDefault?.();
+    const q = searchTerm.trim();
+    const qs = q ? `?q=${encodeURIComponent(q)}` : '';
+    const path = location.pathname;
+
+    if (path.includes('/orders') || /^ord[-_]?/i.test(q)) {
+      navigate(`/admin/orders${qs}`);
+      return;
+    }
+    if (path.includes('/customers')) {
+      navigate(`/admin/customers${qs}`);
+      return;
+    }
+    if (path.includes('/categories')) {
+      navigate(`/admin/categories${qs}`);
+      return;
+    }
+    navigate(`/admin/products${qs}`);
+  };
 
   useEffect(() => {
     const onResize = () => {
@@ -101,6 +127,7 @@ function AdminLayout() {
         <Navbar
           searchTerm={searchTerm}
           setSearchTerm={setSearchTerm}
+          onSearchSubmit={submitAdminSearch}
           onToggleSidebar={() => {
             setSidebarHoverOpen(false);
             setSidebarExpanded((open) => !open);
@@ -155,17 +182,6 @@ function App() {
       <CartProvider>
        <WishlistProvider>
         <ScrollToTop />
-        <ToastContainer
-          position="top-right"
-          autoClose={3500}
-          hideProgressBar={false}
-          newestOnTop
-          closeOnClick
-          pauseOnHover
-          draggable
-          theme="colored"
-          toastClassName="aura-toast"
-        />
         <FestivalOfferPopup />
         <Routes>
           <Route path="/" element={<Home />} />

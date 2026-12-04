@@ -13,6 +13,7 @@ import '../styles/pages/Wishlist.css';
 const Collections = () => {
   const [searchParams] = useSearchParams();
   const piece = searchParams.get('piece');
+  const query = (searchParams.get('q') || '').trim();
   const { toggleWishlist, isWishlisted } = useWishlist();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -20,7 +21,8 @@ const Collections = () => {
   useEffect(() => {
     if (piece) return undefined;
     let cancelled = false;
-    fetchProducts()
+    setLoading(true);
+    fetchProducts(query)
       .then((res) => {
         if (cancelled) return;
         const active = (res.data || [])
@@ -37,7 +39,7 @@ const Collections = () => {
     return () => {
       cancelled = true;
     };
-  }, [piece]);
+  }, [piece, query]);
 
   // Old links used /collections?piece=slug — send them to the real PDP.
   if (piece) {
@@ -55,14 +57,20 @@ const Collections = () => {
               <p className="product-category-label" style={{ marginBottom: '0.35rem' }}>
                 Shop
               </p>
-              <h1 className="related-title-serif">Antique Collections</h1>
+              <h1 className="related-title-serif">
+                {query ? `Results for “${query}”` : 'Antique Collections'}
+              </h1>
             </div>
           </div>
 
           {loading ? (
             <p className="product-lead-copy">Gathering designs…</p>
           ) : products.length === 0 ? (
-            <p className="product-lead-copy">No pieces are listed yet. Check back soon.</p>
+            <p className="product-lead-copy">
+              {query
+                ? `No pieces matched “${query}”. Try another search.`
+                : 'No pieces are listed yet. Check back soon.'}
+            </p>
           ) : (
           <div className="related-cards-grid">
               {products.map((product) => (

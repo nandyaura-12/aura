@@ -5,6 +5,7 @@ import {
   getCashfreeFrontendMode,
   isCashfreeConfigured,
 } from '../config/cashfree.js';
+import { resolveOrderShipping } from '../utils/resolveOrderShipping.js';
 
 const makeOrderId = () => `NA-${Math.floor(10000 + Math.random() * 90000)}`;
 
@@ -41,6 +42,8 @@ export const createCashfreeSession = async (req, res) => {
       items,
       totalAmount,
       shippingAddress,
+      shippingAmount: clientShippingAmount = 0,
+      destinationPincode = '',
     } = req.body;
 
     const email = String(customerEmail || '').trim().toLowerCase();
@@ -73,6 +76,22 @@ export const createCashfreeSession = async (req, res) => {
       return res.status(400).json({ message: 'Each item needs a name, quantity, and price.' });
     }
 
+    const itemsSubtotal = normalizedItems.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0
+    );
+    const shipping = await resolveOrderShipping({
+      destinationPincode,
+      shippingAddress: address,
+      totalAmount: amount,
+      clientShippingAmount,
+      orderSubtotal: itemsSubtotal,
+    });
+
+    if (!(shipping.totalAmount > 0)) {
+      return res.status(400).json({ message: 'Order total is invalid.' });
+    }
+
     const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
     let order;
 
@@ -84,7 +103,10 @@ export const createCashfreeSession = async (req, res) => {
           customerEmail: email,
           customerPhone: phone,
           items: normalizedItems,
-          totalAmount: amount,
+          totalAmount: shipping.totalAmount,
+          shippingAmount: shipping.shippingAmount,
+          destinationPincode: shipping.destinationPincode,
+          shippingDistanceKm: shipping.shippingDistanceKm,
           paymentStatus: 'Pending',
           orderStatus: 'Pending',
           paymentMethod: 'Cashfree',
@@ -99,7 +121,7 @@ export const createCashfreeSession = async (req, res) => {
     const cashfree = getCashfreeClient();
     const request = {
       order_id: order.orderId,
-      order_amount: Number(amount.toFixed(2)),
+      order_amount: Number(shipping.totalAmount.toFixed(2)),
       order_currency: 'INR',
       customer_details: {
         customer_id: email.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 50) || order.orderId,

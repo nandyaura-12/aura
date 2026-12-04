@@ -391,6 +391,17 @@
   color: #2c2c26;
 }
 
+.co-muted {
+  color: #8a8a80;
+  font-weight: 500;
+}
+
+.co-shipping-note {
+  margin: -0.35rem 0 0.65rem;
+  font-size: 0.78rem;
+  color: #8a8a80;
+}
+
 .co-tax {
   color: #c4a15a;
 }

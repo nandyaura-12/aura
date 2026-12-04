@@ -16,6 +16,9 @@ const orderSchema = new mongoose.Schema(
       },
     ],
     totalAmount: { type: Number, required: true },
+    shippingAmount: { type: Number, default: 0, min: 0 },
+    destinationPincode: { type: String, default: '' },
+    shippingDistanceKm: { type: Number, default: null },
     paymentStatus: { type: String, enum: ['Paid', 'Pending', 'Failed', 'Refunded'], default: 'Pending' },
     orderStatus: {
       type: String,

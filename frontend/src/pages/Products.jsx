@@ -12,13 +12,14 @@ import {
   mediaUrl,
 } from '../services/api';
 import Modal from '../components/Modal';
-import { toast } from 'react-toastify';
+import { toast } from '../lib/toast';
 import { confirmToast } from '../lib/confirmToast';
-import { Plus, Edit2, Trash2, Search, Upload, ChevronDown } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, Upload, ChevronDown, Eye } from 'lucide-react';
 import {
   DEFAULT_MENU_NAMES,
   resolveCategoryMenuName,
 } from '../data/shopCategories';
+import { formatInr } from '../data/catalog';
 import '../styles/pages/Products.css';
 
 const categoryLabel = (category) => (category === 'All' ? 'All Collections' : category);
@@ -37,12 +38,24 @@ const RING_TYPES = [
 const isRingsCategory = (category) => String(category || '').toLowerCase() === 'rings';
 
 const Products = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const categoryParam = searchParams.get('category') || 'All';
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
   const [selectedCategory, setSelectedCategory] = useState(categoryParam);
+
+  useEffect(() => {
+    setSearch(searchParams.get('q') || '');
+  }, [searchParams]);
+
+  const updateSearch = (value) => {
+    setSearch(value);
+    const next = new URLSearchParams(searchParams);
+    if (value.trim()) next.set('q', value.trim());
+    else next.delete('q');
+    setSearchParams(next, { replace: true });
+  };
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const categoryMenuRef = useRef(null);
@@ -70,6 +83,7 @@ const Products = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [viewingProduct, setViewingProduct] = useState(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [creatingCategory, setCreatingCategory] = useState(false);
@@ -286,7 +300,7 @@ const Products = () => {
             type="text"
             placeholder="Search name, finish, SKU…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => updateSearch(e.target.value)}
           />
         </div>
 
@@ -341,6 +355,15 @@ const Products = () => {
       <div className="card-table-wrapper admin-mobile-table-wrap products-table-wrap">
         <div className="table-container">
           <table className="custom-table admin-mobile-table products-table">
+            <colgroup>
+              <col className="col-piece" />
+              <col className="col-category" />
+              <col className="col-ring" />
+              <col className="col-price" />
+              <col className="col-stock" />
+              <col className="col-status" />
+              <col className="col-actions" />
+            </colgroup>
             <thead>
               <tr>
                 <th>Antique Piece</th>
@@ -349,7 +372,7 @@ const Products = () => {
                 <th className="th-price">Price</th>
                 <th className="th-stock">Stock</th>
                 <th className="th-status">Status</th>
-                <th className="th-right">Actions</th>
+                <th className="th-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -408,11 +431,20 @@ const Products = () => {
                         {product.status}
                       </span>
                     </td>
-                    <td className="td-right mobile-actions" data-label="Actions">
-                      <button className="btn-icon" onClick={() => handleOpenModal(product)}>
+                    <td className="td-actions mobile-actions" data-label="Actions">
+                      <button
+                        type="button"
+                        className="btn-icon"
+                        onClick={() => setViewingProduct(product)}
+                        aria-label={`View ${product.name}`}
+                        title="View"
+                      >
+                        <Eye size={16} />
+                      </button>
+                      <button type="button" className="btn-icon" onClick={() => handleOpenModal(product)} aria-label="Edit" title="Edit">
                         <Edit2 size={16} />
                       </button>
-                      <button className="btn-icon btn-icon--danger" onClick={() => handleDelete(product._id)}>
+                      <button type="button" className="btn-icon btn-icon--danger" onClick={() => handleDelete(product._id)} aria-label="Delete" title="Delete">
                         <Trash2 size={16} />
                       </button>
                     </td>
@@ -429,6 +461,114 @@ const Products = () => {
           </table>
         </div>
       </div>
+
+      <Modal
+        isOpen={!!viewingProduct}
+        onClose={() => setViewingProduct(null)}
+        title="Product Preview"
+      >
+        {viewingProduct && (
+          <div className="product-view">
+            <div className="product-view__media">
+              {viewingProduct.images?.[0] ? (
+                <img
+                  src={mediaUrl(viewingProduct.images[0])}
+                  alt={viewingProduct.name}
+                  className="product-view__image"
+                />
+              ) : (
+                <div className="product-view__image product-view__image--empty">No image</div>
+              )}
+              {viewingProduct.images?.length > 1 && (
+                <div className="product-view__thumbs">
+                  {viewingProduct.images.slice(0, 4).map((img, idx) => (
+                    <img key={`${img}-${idx}`} src={mediaUrl(img)} alt="" />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="product-view__body">
+              <p className="product-view__sku">SKU: {viewingProduct.sku || '—'}</p>
+              <h3 className="product-view__name">{viewingProduct.name}</h3>
+              {viewingProduct.offerTag && (
+                <span className="badge badge-gold product-view__tag">{viewingProduct.offerTag}</span>
+              )}
+              <p className="product-view__desc">
+                {viewingProduct.description || 'No description added.'}
+              </p>
+
+              <div className="product-view__grid">
+                <div>
+                  <span className="product-view__label">Category</span>
+                  <strong>{viewingProduct.category || '—'}</strong>
+                </div>
+                <div>
+                  <span className="product-view__label">Ring Type</span>
+                  <strong>
+                    {isRingsCategory(viewingProduct.category) && viewingProduct.ringType
+                      ? viewingProduct.ringType
+                      : '—'}
+                  </strong>
+                </div>
+                <div>
+                  <span className="product-view__label">Price</span>
+                  <strong className="product-view__price">
+                    {viewingProduct.discountPrice > 0 &&
+                    viewingProduct.discountPrice < viewingProduct.price ? (
+                      <>
+                        {formatInr(viewingProduct.discountPrice)}{' '}
+                        <span className="product-price--strike">
+                          {formatInr(viewingProduct.price)}
+                        </span>
+                      </>
+                    ) : (
+                      formatInr(viewingProduct.price)
+                    )}
+                  </strong>
+                </div>
+                <div>
+                  <span className="product-view__label">Stock</span>
+                  <strong>{viewingProduct.stock} pcs</strong>
+                </div>
+                <div>
+                  <span className="product-view__label">Status</span>
+                  <strong>
+                    <span
+                      className={`badge badge-${String(viewingProduct.status || '')
+                        .toLowerCase()
+                        .replace(/\s+/g, '-')}`}
+                    >
+                      {viewingProduct.status}
+                    </span>
+                  </strong>
+                </div>
+              </div>
+
+              <div className="product-view__actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setViewingProduct(null)}
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    const product = viewingProduct;
+                    setViewingProduct(null);
+                    handleOpenModal(product);
+                  }}
+                >
+                  <Edit2 size={16} /> Edit Piece
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal
         isOpen={isModalOpen}

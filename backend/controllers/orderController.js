@@ -1,5 +1,6 @@
 import Order from '../models/Order.js';
 import Customer from '../models/Customer.js';
+import { resolveOrderShipping } from '../utils/resolveOrderShipping.js';
 
 // @desc    Get all orders
 // @route   GET /api/orders
@@ -48,6 +49,8 @@ export const createOrder = async (req, res) => {
       totalAmount,
       paymentMethod,
       shippingAddress,
+      shippingAmount: clientShippingAmount = 0,
+      destinationPincode = '',
     } = req.body;
 
     const email = String(customerEmail || '').trim().toLowerCase();
@@ -77,6 +80,18 @@ export const createOrder = async (req, res) => {
       return res.status(400).json({ message: 'Each item needs a name, quantity, and price.' });
     }
 
+    const itemsSubtotal = normalizedItems.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0
+    );
+    const shipping = await resolveOrderShipping({
+      destinationPincode,
+      shippingAddress: address,
+      totalAmount: amount,
+      clientShippingAmount,
+      orderSubtotal: itemsSubtotal,
+    });
+
     const method = paymentLabels[paymentMethod] || paymentMethod || 'Credit Card';
     let order;
 
@@ -88,7 +103,10 @@ export const createOrder = async (req, res) => {
           customerEmail: email,
           customerPhone: String(customerPhone || '').trim(),
           items: normalizedItems,
-          totalAmount: amount,
+          totalAmount: shipping.totalAmount,
+          shippingAmount: shipping.shippingAmount,
+          destinationPincode: shipping.destinationPincode,
+          shippingDistanceKm: shipping.shippingDistanceKm,
           paymentStatus: method === 'Cashfree' ? 'Pending' : 'Paid',
           orderStatus: 'Pending',
           paymentMethod: method,
@@ -109,7 +127,7 @@ export const createOrder = async (req, res) => {
           address,
           status: 'Active',
         },
-        $inc: { ordersCount: 1, totalSpent: amount },
+        $inc: { ordersCount: 1, totalSpent: shipping.totalAmount },
       },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );

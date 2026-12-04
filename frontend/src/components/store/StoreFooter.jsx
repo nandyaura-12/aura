@@ -39,13 +39,13 @@ const StoreFooter = () => {
           <h4>Quick Links</h4>
           <Link to="/about">About Us</Link>
           <Link to="/contact">Contact Us</Link>
-          <Link to="/returns-policy">Returns &amp; Policy</Link>
+          <Link to="/returns-policy">Terms &amp; Conditions</Link>
           <a href="#">FAQ&apos;s</a>
         </div>
 
         <div className="footer-col">
           <h4>Shop</h4>
-          <Link to={categoryPath('rings')}>Rings</Link>
+          <Link to={categoryPath('bangles')}>Bangles</Link>
           <Link to={categoryPath('earrings')}>Earrings</Link>
           <Link to={categoryPath('necklace-sets')}>Necklace Sets</Link>
           <Link to={categoryPath('pendant-sets')}>Pendant Sets</Link>

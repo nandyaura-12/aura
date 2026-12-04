@@ -24,6 +24,8 @@ const homeCategoryFallback = SHOP_CATEGORIES.filter((c) => c.group === 'type').s
   image: c.image,
 }));
 
+const HOME_CATEGORY_PREVIEW = 4;
+
 const Home = () => {
   const [testimonialIndex, setTestimonialIndex] = useState(0);
   const [categories, setCategories] = useState(homeCategoryFallback.length ? homeCategoryFallback : staticCategories);
@@ -32,6 +34,7 @@ const Home = () => {
   const [sellerIndex, setSellerIndex] = useState(0);
   const sellersViewportRef = useRef(null);
   const { toggleWishlist, isWishlisted } = useWishlist();
+  const visibleCategories = categories.slice(0, HOME_CATEGORY_PREVIEW);
 
   const renderHeart = (item) => {
     const id = item.slug || item.name;
@@ -155,12 +158,17 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Shop by Category */}
+      {/* Shop by Category — 4 cards; View All Collections → shop */}
       <section className="section category-section" id="shop">
         <div className="store-container">
-          <h2 className="section-title center">Shop By Antique Category</h2>
+          <div className="section-head center category-section__head">
+            <h2 className="section-title">Shop By Antique Category</h2>
+            <Link to="/collections" className="text-link collections-link">
+              View All Collections <ArrowUpRight size={16} />
+            </Link>
+          </div>
           <div className="category-grid">
-            {categories.map((cat) => (
+            {visibleCategories.map((cat) => (
               <Link
                 key={cat.name}
                 to={getCategoryByName(cat.name) ? categoryPath(cat.name) : '/collections'}

@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { fetchOrders, updateOrderStatusApi } from '../services/api';
 import Modal from '../components/Modal';
-import { toast } from 'react-toastify';
+import { toast } from '../lib/toast';
 import { Eye, Search, ChevronDown } from 'lucide-react';
 import { formatInr } from '../data/catalog';
 import '../styles/pages/Orders.css';
@@ -12,12 +13,25 @@ const ORDER_STATUSES = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancel
 const statusLabel = (status) => (status === 'All' ? 'All Statuses' : status);
 
 const Orders = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [orders, setOrders] = useState([]);
   const [statusFilter, setStatusFilter] = useState('All');
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
   const [loading, setLoading] = useState(true);
   const statusMenuRef = useRef(null);
+
+  useEffect(() => {
+    setSearch(searchParams.get('q') || '');
+  }, [searchParams]);
+
+  const updateSearch = (value) => {
+    setSearch(value);
+    const next = new URLSearchParams(searchParams);
+    if (value.trim()) next.set('q', value.trim());
+    else next.delete('q');
+    setSearchParams(next, { replace: true });
+  };
 
   // Invoice Modal
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -80,7 +94,7 @@ const Orders = () => {
             type="text"
             placeholder="Search order or customer…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => updateSearch(e.target.value)}
           />
         </div>
 
@@ -118,7 +132,16 @@ const Orders = () => {
 
       <div className="card-table-wrapper admin-mobile-table-wrap">
         <div className="table-container">
-          <table className="custom-table admin-mobile-table">
+          <table className="custom-table admin-mobile-table orders-table">
+            <colgroup>
+              <col className="col-order-id" />
+              <col className="col-customer" />
+              <col className="col-payment" />
+              <col className="col-status" />
+              <col className="col-total" />
+              <col className="col-date" />
+              <col className="col-actions" />
+            </colgroup>
             <thead>
               <tr>
                 <th>Order ID</th>
@@ -127,7 +150,7 @@ const Orders = () => {
                 <th>Order Status</th>
                 <th>Total</th>
                 <th>Date</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
+                <th className="th-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -167,7 +190,7 @@ const Orders = () => {
                     <td data-label="Date" style={{ color: 'var(--text-muted)' }}>
                       {new Date(order.createdAt || Date.now()).toLocaleDateString()}
                     </td>
-                    <td className="mobile-actions" data-label="Actions">
+                    <td className="td-actions mobile-actions" data-label="Actions">
                       <button className="btn btn-secondary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }} onClick={() => setSelectedOrder(order)}>
                         <Eye size={14} /> View Invoice
                       </button>
@@ -193,35 +216,58 @@ const Orders = () => {
         title={`Order Details - ${selectedOrder?.orderId}`}
       >
         {selectedOrder && (
-          <div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem', padding: '1rem', background: 'var(--bg-input)', borderRadius: 'var(--radius-md)' }}>
+          <div className="order-invoice">
+            <div className="order-invoice__meta">
               <div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Customer</div>
-                <div style={{ fontWeight: '700' }}>{selectedOrder.customerName}</div>
-                <div style={{ fontSize: '0.85rem' }}>{selectedOrder.customerPhone}</div>
+                <div className="order-invoice__label">Customer</div>
+                <div className="order-invoice__name">{selectedOrder.customerName}</div>
+                <div className="order-invoice__muted">{selectedOrder.customerPhone}</div>
               </div>
               <div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Shipping Address</div>
-                <div style={{ fontSize: '0.85rem' }}>{selectedOrder.shippingAddress}</div>
+                <div className="order-invoice__label">Shipping Address</div>
+                <div className="order-invoice__muted">{selectedOrder.shippingAddress}</div>
               </div>
             </div>
 
-            <h4 style={{ fontSize: '0.95rem', fontWeight: '700', marginBottom: '0.75rem' }}>Line Items</h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.25rem' }}>
+            <h4 className="order-invoice__section-title">Line Items</h4>
+            <div className="order-invoice__items">
               {selectedOrder.items?.map((item, idx) => (
-                <div key={idx} style={{ display: 'flex', alignItems: 'center', justify: 'space-between', padding: '0.6rem 0', borderBottom: '1px solid var(--border-color)' }}>
-                  <div>
-                    <div style={{ fontWeight: '600' }}>{item.productName}</div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Qty: {item.quantity} × {formatInr(item.price)}</div>
+                <div key={idx} className="order-invoice__row">
+                  <div className="order-invoice__item">
+                    <div className="order-invoice__item-name">{item.productName}</div>
+                    <div className="order-invoice__muted">
+                      Qty: {item.quantity} × {formatInr(item.price)}
+                    </div>
                   </div>
-                  <div style={{ fontWeight: '700' }}>{formatInr(item.quantity * item.price)}</div>
+                  <div className="order-invoice__item-total">
+                    {formatInr(item.quantity * item.price)}
+                  </div>
                 </div>
               ))}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '1rem', borderTop: '2px solid var(--border-color)', fontWeight: '800', fontSize: '1.1rem' }}>
+            {(selectedOrder.shippingAmount > 0 || selectedOrder.destinationPincode) && (
+              <div className="order-invoice__total order-invoice__total--sub">
+                <span>
+                  Delivery
+                  {selectedOrder.destinationPincode
+                    ? ` · PIN ${selectedOrder.destinationPincode}`
+                    : ''}
+                  {selectedOrder.shippingDistanceKm != null
+                    ? ` · ~${selectedOrder.shippingDistanceKm} km`
+                    : ''}
+                </span>
+                <span>
+                  {selectedOrder.shippingAmount > 0
+                    ? formatInr(selectedOrder.shippingAmount)
+                    : 'Free'}
+                </span>
+              </div>
+            )}
+
+            <div className="order-invoice__total">
               <span>Total Amount</span>
-              <span style={{ color: 'var(--primary-orange)' }}>{formatInr(selectedOrder.totalAmount)}</span>
+              <span>{formatInr(selectedOrder.totalAmount)}</span>
             </div>
           </div>
         )}

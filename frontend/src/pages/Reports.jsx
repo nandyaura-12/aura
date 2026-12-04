@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { fetchReports, fetchProducts } from '../services/api';
 import {
   AreaChart,
@@ -11,9 +11,10 @@ import {
   BarChart,
   Bar,
 } from 'recharts';
-import { Calendar, Filter, Download, IndianRupee, ShoppingBag, Gem, TrendingUp } from 'lucide-react';
+import { Calendar, Filter, Download, IndianRupee, ShoppingBag, Gem, TrendingUp, ChevronDown } from 'lucide-react';
 import StatCard from '../components/StatCard';
 import { formatInr } from '../data/catalog';
+import '../styles/pages/Reports.css';
 
 const Reports = () => {
   const todayStr = new Date().toISOString().split('T')[0];
@@ -23,6 +24,8 @@ const Reports = () => {
   const [endDate, setEndDate] = useState(todayStr);
   const [selectedProduct, setSelectedProduct] = useState('All');
   const [productsList, setProductsList] = useState([]);
+  const [pieceMenuOpen, setPieceMenuOpen] = useState(false);
+  const pieceMenuRef = useRef(null);
 
   const [reportData, setReportData] = useState({
     summary: { totalRevenue: 0, totalOrders: 0, totalUnitsSold: 0, avgOrderValue: 0 },
@@ -31,6 +34,8 @@ const Reports = () => {
   });
 
   const [loading, setLoading] = useState(true);
+  const selectedPieceLabel =
+    selectedProduct === 'All' ? 'All Antique Pieces' : selectedProduct;
 
   useEffect(() => {
     const loadProducts = async () => {
@@ -43,6 +48,22 @@ const Reports = () => {
     };
     loadProducts();
   }, []);
+
+  useEffect(() => {
+    if (!pieceMenuOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (!pieceMenuRef.current?.contains(e.target)) setPieceMenuOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setPieceMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [pieceMenuOpen]);
 
   const loadReport = async () => {
     try {
@@ -116,18 +137,48 @@ const Reports = () => {
         <div className="reports-piece-filter">
           <Filter size={18} style={{ color: 'var(--primary-gold)' }} />
           <span style={{ fontSize: '0.85rem', fontWeight: '700' }}>Antique Piece Filter:</span>
-          <select
-            className="form-control filter-select"
-            value={selectedProduct}
-            onChange={(e) => setSelectedProduct(e.target.value)}
-          >
-            <option value="All">All Antique Pieces</option>
-            {productsList.map((p) => (
-              <option key={p._id || p.name} value={p.name}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+          <div className="reports-piece-dropdown" ref={pieceMenuRef}>
+            <button
+              type="button"
+              className={`reports-piece-dropdown__trigger${pieceMenuOpen ? ' is-open' : ''}`}
+              onClick={() => setPieceMenuOpen((open) => !open)}
+              aria-haspopup="listbox"
+              aria-expanded={pieceMenuOpen}
+            >
+              <span>{selectedPieceLabel}</span>
+              <ChevronDown size={16} aria-hidden />
+            </button>
+            {pieceMenuOpen && (
+              <ul className="reports-piece-dropdown__menu" role="listbox">
+                <li role="option" aria-selected={selectedProduct === 'All'}>
+                  <button
+                    type="button"
+                    className={`reports-piece-dropdown__option${selectedProduct === 'All' ? ' is-active' : ''}`}
+                    onClick={() => {
+                      setSelectedProduct('All');
+                      setPieceMenuOpen(false);
+                    }}
+                  >
+                    All Antique Pieces
+                  </button>
+                </li>
+                {productsList.map((p) => (
+                  <li key={p._id || p.name} role="option" aria-selected={selectedProduct === p.name}>
+                    <button
+                      type="button"
+                      className={`reports-piece-dropdown__option${selectedProduct === p.name ? ' is-active' : ''}`}
+                      onClick={() => {
+                        setSelectedProduct(p.name);
+                        setPieceMenuOpen(false);
+                      }}
+                    >
+                      {p.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </div>
 

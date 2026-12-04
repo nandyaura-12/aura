@@ -1,0 +1,121 @@
+/* Reports — antique piece filter dropdown (brand colors, neat alignment) */
+
+.reports-piece-filter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  flex: 1 1 280px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.reports-piece-dropdown {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 320px;
+}
+
+.reports-piece-dropdown__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-admin);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.reports-piece-dropdown__trigger:hover,
+.reports-piece-dropdown__trigger.is-open {
+  border-color: var(--olive);
+  box-shadow: 0 0 0 3px rgba(61, 67, 30, 0.08);
+}
+
+.reports-piece-dropdown__trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.reports-piece-dropdown__trigger svg {
+  flex-shrink: 0;
+  color: var(--olive-soft);
+  transition: transform 0.2s ease;
+}
+
+.reports-piece-dropdown__trigger.is-open svg {
+  transform: rotate(180deg);
+}
+
+.reports-piece-dropdown__menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  width: 100%;
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 28px rgba(26, 26, 20, 0.12);
+  box-sizing: border-box;
+}
+
+.reports-piece-dropdown__option {
+  display: block;
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  font-family: var(--font-admin);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.reports-piece-dropdown__option:hover {
+  background: rgba(61, 67, 30, 0.08);
+  color: var(--olive);
+}
+
+.reports-piece-dropdown__option.is-active {
+  background: var(--olive);
+  color: var(--white);
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .reports-piece-filter {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .reports-piece-dropdown {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}

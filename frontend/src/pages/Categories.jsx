@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   fetchCategories,
   createCategoryApi,
@@ -9,9 +10,9 @@ import {
   mediaUrl,
 } from '../services/api';
 import Modal from '../components/Modal';
-import { toast } from 'react-toastify';
+import { toast } from '../lib/toast';
 import { confirmToast } from '../lib/confirmToast';
-import { Plus, Edit2, Trash2, Upload } from 'lucide-react';
+import { Plus, Edit2, Trash2, Upload, Eye, Search } from 'lucide-react';
 import {
   DEFAULT_MENU_NAMES,
   resolveCategoryMenuName,
@@ -27,13 +28,41 @@ const emptyForm = {
 };
 
 const Categories = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
+  const [viewingCategory, setViewingCategory] = useState(null);
   const [formData, setFormData] = useState(emptyForm);
   const imageInputRef = useRef(null);
+
+  useEffect(() => {
+    setSearch(searchParams.get('q') || '');
+  }, [searchParams]);
+
+  const updateSearch = (value) => {
+    setSearch(value);
+    const next = new URLSearchParams(searchParams);
+    if (value.trim()) next.set('q', value.trim());
+    else next.delete('q');
+    setSearchParams(next, { replace: true });
+  };
+
+  const filteredCategories = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return categories;
+    return categories.filter((cat) => {
+      const menu = resolveCategoryMenuName(cat).toLowerCase();
+      return (
+        String(cat.name || '').toLowerCase().includes(q) ||
+        String(cat.description || '').toLowerCase().includes(q) ||
+        menu.includes(q)
+      );
+    });
+  }, [categories, search]);
 
   const loadCategories = async () => {
     try {
@@ -160,8 +189,21 @@ const Categories = () => {
         </button>
       </div>
 
+      <div className="filter-bar">
+        <div className="search-box search-box--grow">
+          <Search size={18} />
+          <input
+            type="search"
+            placeholder="Search categories or menu name…"
+            value={search}
+            onChange={(e) => updateSearch(e.target.value)}
+            aria-label="Search categories"
+          />
+        </div>
+      </div>
+
       <div className="categories-grid">
-        {categories.map((cat) => (
+        {filteredCategories.map((cat) => (
           <div key={cat._id} className="stat-card category-admin-card">
             <img
               src={mediaUrl(cat.image) || ''}
@@ -181,13 +223,30 @@ const Categories = () => {
             <div className="category-admin-card__footer">
               <span className="category-admin-card__count">{cat.productCount || 0} Products</span>
               <div className="category-admin-card__actions">
-                <button type="button" className="btn-icon" onClick={() => handleOpenModal(cat)}>
+                <button
+                  type="button"
+                  className="btn-icon"
+                  onClick={() => setViewingCategory(cat)}
+                  aria-label={`View ${cat.name}`}
+                  title="View"
+                >
+                  <Eye size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="btn-icon"
+                  onClick={() => handleOpenModal(cat)}
+                  aria-label={`Edit ${cat.name}`}
+                  title="Edit"
+                >
                   <Edit2 size={16} />
                 </button>
                 <button
                   type="button"
                   className="btn-icon btn-icon--danger"
                   onClick={() => handleDelete(cat._id)}
+                  aria-label={`Delete ${cat.name}`}
+                  title="Delete"
                 >
                   <Trash2 size={16} />
                 </button>
@@ -198,7 +257,67 @@ const Categories = () => {
         {!loading && categories.length === 0 && (
           <p className="categories-empty">No categories yet. Click Add Category to create one.</p>
         )}
+        {!loading && categories.length > 0 && filteredCategories.length === 0 && (
+          <p className="categories-empty">No categories matched “{search.trim()}”.</p>
+        )}
       </div>
+
+      <Modal
+        isOpen={!!viewingCategory}
+        onClose={() => setViewingCategory(null)}
+        title="Category Preview"
+      >
+        {viewingCategory && (
+          <div className="category-view">
+            {viewingCategory.image ? (
+              <img
+                src={mediaUrl(viewingCategory.image)}
+                alt={viewingCategory.name}
+                className="category-view__image"
+              />
+            ) : (
+              <div className="category-view__image category-view__image--empty">No image</div>
+            )}
+            <div className="category-view__body">
+              <div className="category-view__header">
+                <h3 className="category-view__name">{viewingCategory.name}</h3>
+                <span
+                  className={`badge badge-${String(viewingCategory.status || 'active').toLowerCase()}`}
+                >
+                  {viewingCategory.status || 'Active'}
+                </span>
+              </div>
+              <p className="category-view__group">{resolveCategoryMenuName(viewingCategory)}</p>
+              <p className="category-view__desc">
+                {viewingCategory.description || 'No description provided.'}
+              </p>
+              <p className="category-view__count">
+                {viewingCategory.productCount || 0} Products
+              </p>
+              <div className="category-view__actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setViewingCategory(null)}
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    const cat = viewingCategory;
+                    setViewingCategory(null);
+                    handleOpenModal(cat);
+                  }}
+                >
+                  <Edit2 size={16} /> Edit Category
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal
         isOpen={isModalOpen}

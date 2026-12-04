@@ -11,11 +11,9 @@
 
 .auth-shell {
   width: min(1080px, 100%);
-  /* Fit below store header — full card in first viewport */
+  /* Prefer one viewport; grow when register has more fields */
   --auth-shell-h: min(580px, calc(100dvh - 10rem));
-  height: var(--auth-shell-h);
   min-height: var(--auth-shell-h);
-  max-height: var(--auth-shell-h);
   display: grid;
   grid-template-columns: 1.05fr 1fr;
   align-items: stretch;
@@ -88,7 +86,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  overflow: hidden; /* no inner scroll */
+  overflow: auto;
   padding: 1.45rem 1.65rem 0.9rem;
   background: #faf8f4;
   border-radius: 0 32px 32px 0;
@@ -163,7 +161,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-  min-height: 0;
+  flex-shrink: 0;
 }
 
 .auth-row {
@@ -217,6 +215,8 @@
   border-radius: 8px;
   background: #fff;
   padding-right: 0.45rem;
+  position: relative;
+  overflow: hidden;
 }
 
 .auth-password input {
@@ -225,6 +225,7 @@
   background: transparent;
   box-shadow: none !important;
   flex: 1;
+  min-width: 0;
   padding: 0 0.7rem;
 }
 
@@ -238,13 +239,15 @@
   color: #8a8478;
   padding: 0.15rem 0.1rem;
   line-height: 1;
+  flex-shrink: 0;
 }
 
 .auth-hint {
-  margin: -0.15rem 0 0.35rem;
-  font-size: 0.78rem;
-  line-height: 1.45;
+  margin: 0.1rem 0 0.2rem;
+  font-size: 0.72rem;
+  line-height: 1.4;
   color: #7a766c;
+  flex-shrink: 0;
 }
 
 .auth-meta {
@@ -306,8 +309,12 @@
   font-size: 0.72rem;
   padding: 0 1.2rem;
   cursor: pointer;
-  margin-top: 0.2rem;
+  margin-top: 0.35rem;
+  margin-bottom: 0;
   box-shadow: 0 8px 20px rgba(20, 19, 15, 0.2);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
 }
 
 .auth-submit:hover:not(:disabled) {
@@ -323,12 +330,14 @@
   display: flex;
   align-items: center;
   gap: 0.85rem;
-  margin: 0.35rem 0;
+  margin: 0.65rem 0;
   color: #9a958c;
   font-size: 0.64rem;
   letter-spacing: 0.12em;
   font-weight: 600;
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
 }
 
 .auth-or::before,
@@ -356,6 +365,8 @@
   padding: 0 1rem;
   cursor: pointer;
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
 }
 
 .auth-google:hover {
@@ -365,15 +376,18 @@
 
 .auth-switch {
   text-align: center;
-  margin-top: 0.4rem;
+  margin-top: 0.55rem;
+  margin-bottom: 0;
   font-size: 0.8rem;
   color: #5c5952;
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
 }
 
 .auth-footer {
-  margin-top: 0.4rem;
-  padding: 0.1rem 0.5rem 0;
+  margin-top: auto;
+  padding: 0.55rem 0.5rem 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -383,6 +397,8 @@
   font-size: 0.7rem;
   color: #8a8478;
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
 }
 
 .auth-footer__secure {
@@ -403,9 +419,7 @@
   .auth-shell {
     grid-template-columns: 1fr;
     --auth-shell-h: auto;
-    height: auto;
     min-height: 0;
-    max-height: none;
     border-radius: 28px;
   }
 
@@ -441,7 +455,6 @@
   .auth-shell {
     border-radius: 22px;
     width: 100%;
-    height: auto;
   }
 
   .auth-hero {
