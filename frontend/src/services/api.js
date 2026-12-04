@@ -49,7 +49,7 @@ export const deleteOrderApi = (id) => api.delete(`/orders/${id}`);
 export const createCashfreeSessionApi = (payload) =>
   api.post(`/payments/cashfree/session`, payload);
 export const verifyCashfreePaymentApi = (orderId) =>
-  api.post(`/payments/cashfree/verify`, { orderId });
+  api.post(`/payments/cashfree/verify`, { orderId }, { timeout: 20000 });
 
 // Customers API
 export const fetchCustomers = (search = '', status = '') =>

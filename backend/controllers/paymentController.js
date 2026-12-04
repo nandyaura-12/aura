@@ -184,12 +184,19 @@ export const createCashfreeSession = async (req, res) => {
 
 const isPaymentSuccess = (orderPayload, paymentsPayload) => {
   const orderStatus = String(orderPayload?.order_status || '').toUpperCase();
-  if (orderStatus === 'PAID') return true;
+  if (orderStatus === 'PAID' || orderStatus === 'SUCCESS') return true;
 
-  const payments = Array.isArray(paymentsPayload) ? paymentsPayload : [];
+  const payments = Array.isArray(paymentsPayload)
+    ? paymentsPayload
+    : Array.isArray(paymentsPayload?.payments)
+      ? paymentsPayload.payments
+      : [];
+
   return payments.some((payment) => {
-    const status = String(payment?.payment_status || '').toUpperCase();
-    return status === 'SUCCESS' || status === 'PAID';
+    const status = String(
+      payment?.payment_status || payment?.paymentStatus || payment?.status || ''
+    ).toUpperCase();
+    return status === 'SUCCESS' || status === 'PAID' || status === 'COMPLETED';
   });
 };
 
@@ -220,10 +227,22 @@ export const verifyCashfreePayment = async (req, res) => {
     }
 
     const cashfree = getCashfreeClient();
-    const [orderRes, paymentsRes] = await Promise.all([
-      cashfree.PGFetchOrder(orderId),
-      cashfree.PGOrderFetchPayments(orderId).catch(() => ({ data: [] })),
-    ]);
+    let orderRes;
+    let paymentsRes = { data: [] };
+
+    try {
+      [orderRes, paymentsRes] = await Promise.all([
+        cashfree.PGFetchOrder(orderId),
+        cashfree.PGOrderFetchPayments(orderId).catch(() => ({ data: [] })),
+      ]);
+    } catch (error) {
+      const cfMessage =
+        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        error?.message ||
+        'Cashfree verify request failed.';
+      return res.status(502).json({ message: cfMessage, orderId });
+    }
 
     const paid = isPaymentSuccess(orderRes?.data, paymentsRes?.data);
     if (!paid) {
@@ -233,8 +252,9 @@ export const verifyCashfreePayment = async (req, res) => {
         await order.save();
       }
       return res.status(402).json({
-        message: 'Payment is not completed yet.',
+        message: 'Payment is not completed yet. Waiting for Cashfree confirmation.',
         status: orderRes?.data?.order_status || 'PENDING',
+        orderId,
         order,
       });
     }
