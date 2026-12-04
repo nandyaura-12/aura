@@ -92,13 +92,20 @@ export const createCashfreeSession = async (req, res) => {
       return res.status(400).json({ message: 'Order total is invalid.' });
     }
 
-    // CLIENT_URL may be comma-separated for CORS — Cashfree return_url needs one origin only.
-    const clientUrl = String(
-      process.env.STOREFRONT_URL || process.env.CLIENT_URL || 'http://localhost:5173'
-    )
-      .split(',')[0]
-      .trim()
-      .replace(/\/$/, '');
+    // CLIENT_URL may be comma-separated for CORS — Cashfree return_url needs one https origin.
+    const rawClient =
+      process.env.STOREFRONT_URL || process.env.CLIENT_URL || 'https://nandysaura.com';
+    const clientUrl = String(rawClient)
+      .split(/[\s,]+/)
+      .map((part) => part.trim().replace(/^["']|["']$/g, ''))
+      .find((part) => /^https?:\/\//i.test(part))
+      ?.replace(/\/$/, '');
+    if (!clientUrl) {
+      return res.status(500).json({
+        message:
+          'STOREFRONT_URL / CLIENT_URL is invalid. Set STOREFRONT_URL=https://nandysaura.com in backend/.env',
+      });
+    }
     let order;
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
