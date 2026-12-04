@@ -92,7 +92,13 @@ export const createCashfreeSession = async (req, res) => {
       return res.status(400).json({ message: 'Order total is invalid.' });
     }
 
-    const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
+    // CLIENT_URL may be comma-separated for CORS — Cashfree return_url needs one origin only.
+    const clientUrl = String(
+      process.env.STOREFRONT_URL || process.env.CLIENT_URL || 'http://localhost:5173'
+    )
+      .split(',')[0]
+      .trim()
+      .replace(/\/$/, '');
     let order;
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
