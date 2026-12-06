@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import StoreHeader from '../components/store/StoreHeader';
 import StoreFooter from '../components/store/StoreFooter';
@@ -7,12 +7,49 @@ import CheckoutStepper from '../components/checkout/CheckoutStepper';
 import OrderSummary from '../components/checkout/OrderSummary';
 import { formatMoney, lookItems } from '../data/checkout';
 import { useCart } from '../context/CartContext';
+import {
+  isStoreLoggedIn,
+  loginPathWithRedirect,
+  promptStoreLogin,
+} from '../lib/requireStoreLogin';
 import '../styles/pages/storefront.css';
 import '../styles/pages/Checkout.css';
 
 const Cart = () => {
+  const navigate = useNavigate();
   const { items, updateQty, removeItem, addItem } = useCart();
   const suggestions = lookItems.filter((item) => !items.some((line) => line.id === item.id));
+
+  const goCheckout = async () => {
+    if (!items.length) return;
+    if (isStoreLoggedIn()) {
+      navigate('/checkout/shipping');
+      return;
+    }
+    const auth = await promptStoreLogin({
+      title: 'Sign in to checkout',
+      text: 'Sign in to add your delivery address and pay securely.',
+      confirmText: 'Sign in',
+      cancelText: 'Cancel',
+    });
+    if (auth.goLogin) {
+      navigate(loginPathWithRedirect('/checkout/shipping'));
+    }
+  };
+
+  const handleSuggestAdd = async (item) => {
+    const auth = await promptStoreLogin({
+      title: 'Sign in to add to cart',
+      text: 'Sign in first to add pieces and checkout — like Amazon.',
+      confirmText: 'Sign in',
+      cancelText: 'Cancel',
+    });
+    if (!auth.loggedIn) {
+      if (auth.goLogin) navigate(loginPathWithRedirect('/cart'));
+      return;
+    }
+    addItem({ ...item, qty: 1 });
+  };
 
   return (
     <div className="storefront co-page">
@@ -111,7 +148,7 @@ const Cart = () => {
                             <h3>{item.title}</h3>
                             <p>{formatMoney(item.unitPrice, item.currency)}</p>
                           </div>
-                          <button type="button" onClick={() => addItem({ ...item, qty: 1 })}>
+                          <button type="button" onClick={() => handleSuggestAdd(item)}>
                             + Add
                           </button>
                         </div>
@@ -124,7 +161,7 @@ const Cart = () => {
 
             <OrderSummary
               cta="Proceed to Checkout"
-              ctaTo="/checkout/shipping"
+              onCta={goCheckout}
               showPromo
             />
           </div>

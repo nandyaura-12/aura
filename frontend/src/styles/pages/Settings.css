@@ -242,3 +242,26 @@
     grid-template-columns: 1fr 1fr 40px;
   }
 }
+
+@media (max-width: 480px) {
+  .settings-card {
+    padding: 1rem;
+  }
+
+  .settings-slabs__head {
+    display: none;
+  }
+
+  .settings-slabs__row {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+    padding: 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    margin-bottom: 0.65rem;
+  }
+
+  .settings-slabs__row > *:last-child {
+    justify-self: end;
+  }
+}

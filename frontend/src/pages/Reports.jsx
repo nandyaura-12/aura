@@ -11,9 +11,11 @@ import {
   BarChart,
   Bar,
 } from 'recharts';
-import { Calendar, Filter, Download, IndianRupee, ShoppingBag, Gem, TrendingUp, ChevronDown } from 'lucide-react';
+import { Calendar, Filter, Download, FileText, IndianRupee, ShoppingBag, Gem, TrendingUp, ChevronDown } from 'lucide-react';
 import StatCard from '../components/StatCard';
 import { formatInr } from '../data/catalog';
+import { downloadSalesReportPdf } from '../lib/reportExportPdf';
+import { toast } from '../lib/toast';
 import '../styles/pages/Reports.css';
 
 const Reports = () => {
@@ -81,18 +83,60 @@ const Reports = () => {
     loadReport();
   }, [startDate, endDate, selectedProduct]);
 
+  const hasReportRows = (reportData.topProducts || []).length > 0;
+
   const handleExportCSV = () => {
-    let csv = 'Antique Piece,Revenue (₹),Units Sold,Orders\n';
+    if (!hasReportRows) {
+      toast.error('No filtered sales data to export. Adjust date or piece filter.');
+      return;
+    }
+
+    const pieceLabel = selectedProduct === 'All' ? 'All Antique Pieces' : selectedProduct;
+    const lines = [
+      'Nandys Aura — Sales Report',
+      `Date Range,${startDate},${endDate}`,
+      `Antique Piece Filter,${pieceLabel}`,
+      `Period Revenue,${reportData.summary?.totalRevenue || 0}`,
+      `Orders Placed,${reportData.summary?.totalOrders || 0}`,
+      `Units Sold,${reportData.summary?.totalUnitsSold || 0}`,
+      `Avg Order Value,${reportData.summary?.avgOrderValue || 0}`,
+      '',
+      'Antique Piece,Revenue (₹),Units Sold,Orders',
+    ];
+
     (reportData.topProducts || []).forEach((p) => {
-      csv += `"${p.name}",${p.revenue},${p.units},${p.orders}\n`;
+      const safeName = String(p.name || '').replace(/"/g, '""');
+      lines.push(`"${safeName}",${p.revenue},${p.units},${p.orders}`);
     });
 
-    const blob = new Blob([csv], { type: 'text/csv' });
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Aura_Antique_Sales_Report_${startDate}_to_${endDate}.csv`;
+    a.download = `Aura_Sales_Report_${startDate}_to_${endDate}.csv`;
     a.click();
+    window.URL.revokeObjectURL(url);
+    toast.success('CSV report downloaded');
+  };
+
+  const handleExportPDF = () => {
+    if (!hasReportRows && !(reportData.salesTrend || []).length) {
+      toast.error('No filtered sales data to export. Adjust date or piece filter.');
+      return;
+    }
+    try {
+      downloadSalesReportPdf({
+        startDate,
+        endDate,
+        productFilter: selectedProduct,
+        summary: reportData.summary,
+        salesTrend: reportData.salesTrend,
+        topProducts: reportData.topProducts,
+      });
+      toast.success('PDF report downloaded');
+    } catch (err) {
+      toast.error(err.message || 'Could not export PDF report.');
+    }
   };
 
   return (
@@ -101,12 +145,17 @@ const Reports = () => {
         <div>
           <h1 className="page-title">Sales & Revenue Analytics</h1>
           <p className="page-subtitle">
-            Generate customized sales reports based on custom date ranges and specific antique piece selection
+            Filter by date range and antique piece, then download CSV or PDF with charts
           </p>
         </div>
-        <button className="btn btn-secondary" onClick={handleExportCSV}>
-          <Download size={16} /> Export CSV Report
-        </button>
+        <div className="reports-export-actions">
+          <button type="button" className="btn btn-secondary" onClick={handleExportCSV}>
+            <Download size={16} /> Export CSV
+          </button>
+          <button type="button" className="btn btn-primary" onClick={handleExportPDF}>
+            <FileText size={16} /> Export PDF
+          </button>
+        </div>
       </div>
 
       {/* Date Range & Product Filter Bar */}
@@ -207,12 +256,12 @@ const Reports = () => {
       </div>
 
       {/* Chart Section */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1.25rem', marginBottom: '2rem' }}>
-        <div className="card-table-wrapper" style={{ padding: '1.25rem' }}>
-          <h3 style={{ fontSize: '1.1rem', fontWeight: '800', marginBottom: '1rem' }}>
+      <div className="reports-charts-grid">
+        <div className="card-table-wrapper reports-chart-card">
+          <h3 className="reports-chart-title">
             Revenue Trend ({startDate} to {endDate})
           </h3>
-          <div style={{ width: '100%', height: 280 }}>
+          <div className="reports-chart-canvas">
             {reportData.salesTrend && reportData.salesTrend.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={reportData.salesTrend}>
@@ -233,7 +282,7 @@ const Reports = () => {
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-muted)' }}>
+              <div className="reports-chart-empty">
                 No sales data recorded for the selected date range.
               </div>
             )}
@@ -241,9 +290,9 @@ const Reports = () => {
         </div>
 
         {/* Top Product Bar Chart */}
-        <div className="card-table-wrapper" style={{ padding: '1.25rem' }}>
-          <h3 style={{ fontSize: '1.1rem', fontWeight: '800', marginBottom: '1rem' }}>Top Pieces Sales</h3>
-          <div style={{ width: '100%', height: 280 }}>
+        <div className="card-table-wrapper reports-chart-card">
+          <h3 className="reports-chart-title">Top Pieces Sales</h3>
+          <div className="reports-chart-canvas">
             {reportData.topProducts && reportData.topProducts.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={reportData.topProducts.slice(0, 5)}>
@@ -258,7 +307,7 @@ const Reports = () => {
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-muted)' }}>
+              <div className="reports-chart-empty">
                 No item data available.
               </div>
             )}

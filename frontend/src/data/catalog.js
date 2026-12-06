@@ -1,5 +1,6 @@
 import { jewellery } from './images';
 import { mediaUrl } from '../services/api';
+import { PRODUCT_DELIVERY_LINES } from './storePolicies';
 
 const fallbackGallery = [jewellery.img21, jewellery.img07, jewellery.img12, jewellery.img20];
 
@@ -21,15 +22,19 @@ export const toStoreProduct = (product) => {
 
   return {
     id: product.slug || product._id,
+    slug: product.slug || '',
     title: product.name,
     originalPrice: onSale ? formatInr(listPrice) : '',
     price: formatInr(unitPrice),
+    listPrice,
     unitPrice,
-    rating: '4.9',
-    reviewsCount: 24,
+    // UI-only placeholders — not backed by a review collection; never use in AggregateRating schema.
+    rating: product.rating || null,
+    reviewsCount: Number(product.reviewsCount) || 0,
     onSale,
     isFeatured: Boolean(product.isFeatured),
     description: product.description || '',
+    status: product.status || 'Active',
     styles: [],
     images: images.length ? images : [fallbackGallery[0]],
     stock: Number(product.stock) || 0,
@@ -53,13 +58,8 @@ export const toStoreProduct = (product) => {
         product.category,
         product.sku ? `SKU ${product.sku}` : '',
       ].filter(Boolean),
-      shippingAndReturns: [
-        'Free shipping across India',
-        'Standard delivery within 3–5 business days',
-        'Packed in protective gift-ready packaging',
-        'Easy 7-day return in original condition',
-        'Keep away from water and perfume to preserve the antique finish',
-      ],
+      shippingAndReturns: [...PRODUCT_DELIVERY_LINES],
+
     },
   };
 };

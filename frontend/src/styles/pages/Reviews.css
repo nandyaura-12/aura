@@ -1,0 +1,119 @@
+.reviews-filter-bar {
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.reviews-status-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.reviews-status-tab {
+  border: 1px solid var(--border);
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reviews-status-tab.is-active {
+  background: var(--olive);
+  border-color: var(--olive);
+  color: #fff;
+}
+
+.reviews-product-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.reviews-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.reviews-store-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--olive);
+  text-decoration: none;
+  margin-top: 0.15rem;
+}
+
+.reviews-store-link:hover {
+  text-decoration: underline;
+}
+
+.admin-review-stars {
+  display: inline-flex;
+  gap: 0.1rem;
+  vertical-align: middle;
+  margin-right: 0.35rem;
+}
+
+.reviews-rating-num {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--olive-deep, #3d431e);
+}
+
+.reviews-title {
+  font-weight: 700;
+  font-size: 0.86rem;
+  margin-bottom: 0.2rem;
+  color: var(--ink);
+}
+
+.reviews-comment {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--muted);
+  max-width: 28rem;
+  white-space: pre-wrap;
+}
+
+.reviews-date {
+  white-space: nowrap;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.reviews-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.reviews-action-btn {
+  padding: 0.4rem 0.65rem !important;
+  font-size: 0.76rem !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.reviews-action-btn--danger:hover {
+  border-color: rgba(160, 50, 40, 0.45);
+  color: #a03228;
+}
+
+@media (max-width: 900px) {
+  .reviews-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .reviews-comment {
+    max-width: none;
+  }
+}

@@ -1,9 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Star, Heart, MoveHorizontal } from 'lucide-react';
 import StoreHeader from '../components/store/StoreHeader';
 import { useWishlist } from '../context/WishlistContext';
 import StoreFooter from '../components/store/StoreFooter';
+import Seo from '../components/seo/Seo';
+import JsonLd from '../components/seo/JsonLd';
 import {
   hero,
   categories as staticCategories,
@@ -15,7 +17,13 @@ import {
 } from '../data/images';
 import { formatInr, productPath } from '../data/catalog';
 import { SHOP_CATEGORIES, categoryPath, getCategoryByName } from '../data/shopCategories';
+import {
+  PAGE_SEO,
+  organizationJsonLd,
+  websiteJsonLd,
+} from '../data/seoConfig';
 import { fetchCategories, fetchProducts } from '../services/api';
+import { toggleWishlistSecure } from '../lib/wishlistAuth';
 import '../styles/pages/storefront.css';
 import '../styles/pages/Home.css';
 
@@ -26,15 +34,74 @@ const homeCategoryFallback = SHOP_CATEGORIES.filter((c) => c.group === 'type').s
 
 const HOME_CATEGORY_PREVIEW = 4;
 
+const HERO_SLIDES = [
+  {
+    id: 'main',
+    src: hero.main,
+    alt: 'Gold chain necklaces close-up',
+    // Match home hero framing — gold chains clear in center
+    focus: '52% 42%',
+    focusMobile: '50% 44%',
+    thumbFocus: '52% 40%',
+  },
+  {
+    id: 'thumb1',
+    src: hero.thumb1,
+    alt: 'Antique necklace with green kemp stones',
+    // Keep full green kemp necklace visible (avoid top crop)
+    focus: '50% 38%',
+    focusMobile: '50% 36%',
+    thumbFocus: '50% 34%',
+  },
+  {
+    id: 'thumb2',
+    src: hero.thumb2,
+    alt: 'Floral gold temple earring',
+    // Keep floral earring in frame on the right, clear of left text
+    focus: '64% 32%',
+    focusMobile: '58% 34%',
+    thumbFocus: '62% 30%',
+  },
+];
+
 const Home = () => {
+  const navigate = useNavigate();
   const [testimonialIndex, setTestimonialIndex] = useState(0);
   const [categories, setCategories] = useState(homeCategoryFallback.length ? homeCategoryFallback : staticCategories);
   const [featured, setFeatured] = useState(staticFeatured);
   const [bestSellers, setBestSellers] = useState(staticBestSellers);
   const [sellerIndex, setSellerIndex] = useState(0);
+  const [heroMobile, setHeroMobile] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches
+  );
+  const [heroSlides, setHeroSlides] = useState(HERO_SLIDES);
   const sellersViewportRef = useRef(null);
   const { toggleWishlist, isWishlisted } = useWishlist();
   const visibleCategories = categories.slice(0, HOME_CATEGORY_PREVIEW);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 720px)');
+    const sync = () => setHeroMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  const swapHero = (thumbIndex) => {
+    const sideIndex = thumbIndex + 1;
+    setHeroSlides((prev) => {
+      const next = [...prev];
+      const temp = next[0];
+      next[0] = next[sideIndex];
+      next[sideIndex] = temp;
+      return next;
+    });
+  };
+
+  const activeHero = heroSlides[0];
+  const heroObjectPosition = heroMobile
+    ? activeHero.focusMobile || activeHero.focus || '50% 46%'
+    : activeHero.focus || '48% 48%';
 
   const renderHeart = (item) => {
     const id = item.slug || item.name;
@@ -48,7 +115,14 @@ const Home = () => {
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          toggleWishlist(item);
+          toggleWishlistSecure({
+            product: item,
+            productId: id,
+            isWishlisted,
+            toggleWishlist,
+            navigate,
+            returnTo: '/',
+          });
         }}
       >
         <Heart size={17} />
@@ -131,30 +205,63 @@ const Home = () => {
     testimonials[(testimonialIndex + 2) % testimonials.length],
   ];
 
+  const homeSeo = PAGE_SEO.home;
+
   return (
     <div className="storefront">
+      <Seo
+        title={homeSeo.title}
+        description={homeSeo.description}
+        path={homeSeo.path}
+        keywords={homeSeo.keywords}
+        image={hero.main}
+      />
+      <JsonLd id="home-org" data={[organizationJsonLd(), websiteJsonLd()]} />
       <StoreHeader />
 
-      {/* Hero */}
-      <section className="hero">
-        <img src={hero.main} alt="Woman wearing antique temple jewellery" className="hero-bg" />
+      {/* Hero — click a side thumb to swap it with the large background */}
+      <section className="hero" data-hero-mobile={heroMobile ? 'true' : 'false'}>
+        <img
+          key={activeHero.src}
+          src={activeHero.src}
+          alt={activeHero.alt}
+          className="hero-bg"
+          style={{ objectPosition: heroObjectPosition }}
+          fetchPriority="high"
+        />
         <div className="hero-overlay" />
         <div className="hero-content">
           <h1>
-            <span>Heritage,</span>
-            <em>Worn Again</em>
+            <span>Fashion Jewellery</span>
+            <em>in Chennai</em>
           </h1>
           <p className="hero-copy">
-            <span>Handcrafted antique &amp; temple jewellery inspired by old South Indian</span>
-            <span>craft — nakshi work, kemp stones and timeless vintage finishes.</span>
+            <span>Nandys Aura — fashion &amp; imitation jewellery online, with a showroom in Chennai.</span>
+            <span>Shop necklaces, earrings, rings and bangles for everyday and festive wear.</span>
           </p>
           <Link to="/collections" className="hero-cta">
-            Explore Antique Collections
+            Shop Fashion Jewellery
           </Link>
         </div>
         <div className="hero-thumbs">
-          <img src={hero.thumb1} alt="Antique necklace with green kemp stones" />
-          <img src={hero.thumb2} alt="Vintage pearl-drop jhumka earring" />
+          {heroSlides.slice(1).map((slide, index) => (
+            <button
+              key={`${slide.id}-${index}`}
+              type="button"
+              className="hero-thumb-btn"
+              onClick={() => swapHero(index)}
+              aria-label={`Show larger: ${slide.alt}`}
+            >
+              <img
+                src={slide.src}
+                alt={slide.alt}
+                style={{
+                  objectPosition:
+                    slide.thumbFocus || slide.focusMobile || slide.focus || 'center',
+                }}
+              />
+            </button>
+          ))}
         </div>
       </section>
 
@@ -174,7 +281,7 @@ const Home = () => {
                 to={getCategoryByName(cat.name) ? categoryPath(cat.name) : '/collections'}
                 className="category-card"
               >
-                <img src={cat.image} alt={cat.name} />
+                <img src={cat.image} alt={`${cat.name} fashion jewellery`} loading="lazy" />
                 <span>{cat.name}</span>
               </Link>
             ))}
@@ -226,7 +333,7 @@ const Home = () => {
                 className="product-card"
               >
                 {renderHeart(item)}
-                <img src={item.image} alt={item.name} />
+                <img src={item.image} alt={`${item.name} — Nandys Aura fashion jewellery`} loading="lazy" />
                 <div className="product-meta">
                   <span>{item.name}</span>
                   <strong>{item.price}</strong>
@@ -244,9 +351,12 @@ const Home = () => {
             <div>
               <span className="pill">Most Loved</span>
               <h2 className="section-title bestsellers-title">
-                <span>Bangles, sets &amp; everyday sparkle</span>
-                <span>pieces, loved for generations</span>
+                <span>Best selling fashion jewellery</span>
+                <span>&amp; trending pieces</span>
               </h2>
+              <p className="section-sub" style={{ marginTop: '0.75rem' }}>
+                <Link to="/bestsellers">View all best sellers</Link>
+              </p>
             </div>
           </div>
           <div className="bestsellers-frame">

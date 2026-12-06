@@ -3,9 +3,15 @@ import { Link } from 'react-router-dom';
 import { Gem, Sparkles, Heart, Star, ArrowRight } from 'lucide-react';
 import StoreHeader from '../components/store/StoreHeader';
 import StoreFooter from '../components/store/StoreFooter';
+import Seo from '../components/seo/Seo';
+import JsonLd from '../components/seo/JsonLd';
+import Breadcrumbs from '../components/seo/Breadcrumbs';
+import { PAGE_SEO, FAQS, faqJsonLd, organizationJsonLd } from '../data/seoConfig';
+import { categoryPath } from '../data/shopCategories';
 import ctaBannerBg from '../assets/jewellery/cta-banner-bg.jpg';
 import '../styles/pages/storefront.css';
 import '../styles/pages/About.css';
+import '../styles/pages/Contact.css';
 
 const aboutImages = {
   hero: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=1400',
@@ -17,19 +23,35 @@ const aboutImages = {
 };
 
 const About = () => {
+  const seo = PAGE_SEO.about;
+
   return (
     <div className="storefront">
+      <Seo
+        title={seo.title}
+        description={seo.description}
+        path={seo.path}
+        keywords={seo.keywords}
+      />
+      <JsonLd id="about-org" data={[organizationJsonLd(), faqJsonLd(FAQS)]} />
       <StoreHeader />
 
       {/* 1. Hero Header Section */}
       <section className="about-hero-section">
         <div className="store-container">
           <div className="about-hero-head text-center">
+            <Breadcrumbs
+              items={[
+                { name: 'Home', path: '/' },
+                { name: 'About', path: '/about' },
+              ]}
+            />
             <h1 className="about-page-title">
-              About <em>Us</em>
+              About <em>Nandys Aura</em>
             </h1>
             <p className="about-page-sub">
-              Minimalist jewellery designed for everyday elegance and quiet confidence.
+              Fashion and imitation jewellery from Chennai — designed for everyday elegance and
+              quiet confidence.
             </p>
           </div>
 
@@ -40,9 +62,10 @@ const About = () => {
               and loved for years.
             </h2>
             <p className="about-statement-body">
-              Nandys Aura creates clean, minimalist jewellery by hand in India — refined lines,
-              <br className="desktop-only-br" />
-              soft finishes and timeless forms made to layer, gift and wear with ease.
+              Nandys Aura is a fashion / imitation jewellery brand with a physical showroom in
+              Chennai, Tamil Nadu. We create wearable necklaces, earrings, rings and bangles —
+              refined lines and soft finishes made to layer, gift and wear with ease. These are not
+              solid gold, diamond or silver fine jewellery.
             </p>
           </div>
 
@@ -232,12 +255,37 @@ const About = () => {
         </div>
       </section>
 
+      <section className="about-story-section" aria-labelledby="about-faq-heading">
+        <div className="store-container">
+          <span className="about-pill">GEO &amp; brand FAQs</span>
+          <h2 id="about-faq-heading" className="about-section-title">
+            Good to know about Nandys Aura
+          </h2>
+          <p className="story-para" style={{ maxWidth: '52ch', marginBottom: '1.5rem' }}>
+            Clear answers for shoppers looking for a jewellery shop in Chennai or fashion jewellery
+            online. Shop{' '}
+            <Link to={categoryPath('everyday-essentials')}>minimal jewellery</Link>,{' '}
+            <Link to={categoryPath('earrings')}>fashion earrings</Link>, or{' '}
+            <Link to="/contact">contact our Chennai showroom</Link>.
+          </p>
+          <div className="contact-faq-list">
+            {FAQS.map((item) => (
+              <details key={item.question} className="contact-faq-item">
+                <summary>{item.question}</summary>
+                <p>{item.answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* 6. Find the piece banner CTA */}
       <section className="about-cta-banner">
         <img
           src={aboutImages.ctaBg}
-          alt="Handcrafted minimalist jewellery — necklaces, earrings and bracelets"
+          alt="Handcrafted fashion jewellery — necklaces, earrings and bracelets from Nandys Aura"
           className="cta-banner-bg-img"
+          loading="lazy"
         />
         <div className="cta-banner-overlay" />
         <div className="cta-banner-content">
@@ -248,10 +296,10 @@ const About = () => {
             <span className="cta-period-white">.</span>
           </h2>
           <p className="cta-banner-sub">
-            Necklaces, earrings, rings and bracelets — hand-finished and ready to wear.
+            Necklaces, earrings, rings and bracelets — fashion jewellery ready to wear.
           </p>
           <Link to="/collections" className="cta-banner-btn">
-            EXPLORE MINIMALIST JEWELLERY <ArrowRight size={15} strokeWidth={1.75} />
+            EXPLORE FASHION JEWELLERY <ArrowRight size={15} strokeWidth={1.75} />
           </Link>
         </div>
       </section>

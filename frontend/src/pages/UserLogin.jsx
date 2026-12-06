@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import { toast } from '../lib/toast';
 import { GoogleOAuthProvider, useGoogleLogin } from '@react-oauth/google';
@@ -12,6 +12,13 @@ import { PASSWORD_RULE, stripPasswordSpaces, validatePassword } from '../lib/pas
 import loginHero from '../assets/auth/login-hero.jpg';
 import '../styles/pages/storefront.css';
 import '../styles/pages/UserAuth.css';
+
+const safeRedirect = (value) => {
+  const raw = String(value || '').trim();
+  if (!raw.startsWith('/') || raw.startsWith('//')) return '/cart';
+  if (raw.startsWith('/admin') || raw.startsWith('/login')) return '/cart';
+  return raw;
+};
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
@@ -38,6 +45,8 @@ const GoogleIcon = () => (
 
 const UserLoginInner = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const afterLoginPath = safeRedirect(searchParams.get('redirect'));
   const [mode, setMode] = useState('login');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -50,6 +59,10 @@ const UserLoginInner = () => {
     password: '',
     confirmPassword: '',
   });
+
+  const goAfterAuth = () => {
+    navigate(afterLoginPath, { replace: true });
+  };
 
   const update = (field) => (e) => {
     const raw = e.target.value;
@@ -70,7 +83,7 @@ const UserLoginInner = () => {
       const res = await googleLoginApi({ accessToken });
       storeUser(res.data);
       toast.success(`Welcome, ${res.data.name}!`);
-      navigate('/account');
+      goAfterAuth();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Google sign-in failed. Please try again.');
     } finally {
@@ -144,7 +157,7 @@ const UserLoginInner = () => {
           ? `Welcome back, ${res.data.name}!`
           : `Account created — welcome, ${res.data.name}!`
       );
-      navigate('/account');
+      goAfterAuth();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Something went wrong. Please try again.');
     } finally {

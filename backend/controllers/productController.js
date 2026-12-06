@@ -65,6 +65,7 @@ export const createProduct = async (req, res) => {
       ringType,
       images,
       offerTag,
+      isFeatured,
       status,
     } = req.body;
 
@@ -86,6 +87,7 @@ export const createProduct = async (req, res) => {
       ringType: isRings ? String(ringType || '').trim() : '',
       images: images || [],
       offerTag: offerTag || '',
+      isFeatured: Boolean(isFeatured),
       status: status || (Number(stock) > 0 ? 'Active' : 'Out of Stock'),
     });
 

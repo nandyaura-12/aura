@@ -4,7 +4,7 @@ import {
   Star,
   Package,
   Truck,
-  RotateCcw,
+  ShieldCheck,
   Gem,
   CheckCircle2,
   Heart,
@@ -12,10 +12,22 @@ import {
 } from 'lucide-react';
 import StoreHeader from '../components/store/StoreHeader';
 import StoreFooter from '../components/store/StoreFooter';
+import ProductImageViewer from '../components/store/ProductImageViewer';
+import ProductReviews from '../components/store/ProductReviews';
+import Seo from '../components/seo/Seo';
+import JsonLd from '../components/seo/JsonLd';
+import Breadcrumbs from '../components/seo/Breadcrumbs';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { productPath, toStoreProduct } from '../data/catalog';
+import { buildProductSeo, productJsonLd } from '../data/seoConfig';
+import { categoryPath } from '../data/shopCategories';
 import { fetchProduct, fetchProducts } from '../services/api';
+import {
+  loginPathWithRedirect,
+  promptStoreLogin,
+} from '../lib/requireStoreLogin';
+import { toggleWishlistSecure } from '../lib/wishlistAuth';
 import '../styles/pages/storefront.css';
 import '../styles/pages/Collections.css';
 import '../styles/pages/Wishlist.css';
@@ -42,6 +54,7 @@ const ProductDetail = () => {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [toast, setToast] = useState('');
+  const [reviewStats, setReviewStats] = useState({ count: 0, average: 0 });
 
   useEffect(() => {
     let cancelled = false;
@@ -49,6 +62,7 @@ const ProductDetail = () => {
     setNotFound(false);
     setSelectedImageIndex(0);
     setQuantity(1);
+    setReviewStats({ count: 0, average: 0 });
 
     fetchProduct(slug)
       .then(async (res) => {
@@ -110,19 +124,38 @@ const ProductDetail = () => {
     });
   };
 
-  const handleAddToCart = () => {
+  const ensureLoginForCart = async (redirectTo = '/cart') => {
+    const result = await promptStoreLogin({
+      title: 'Sign in to add to cart',
+      text: 'Sign in first to add pieces and checkout — like Amazon.',
+      confirmText: 'Sign in',
+      cancelText: 'Cancel',
+    });
+    if (result.loggedIn) return true;
+    if (result.goLogin) navigate(loginPathWithRedirect(redirectTo));
+    return false;
+  };
+
+  const handleAddToCart = async () => {
+    const ok = await ensureLoginForCart(
+      productPath(product) || `/product/${slug}`
+    );
+    if (!ok) return;
     pushToCart();
     showToast(`Added ${product.title} (x ${quantity}) to your cart!`);
   };
 
-  const handleBuyNow = () => {
+  const handleBuyNow = async () => {
+    const ok = await ensureLoginForCart('/checkout/shipping');
+    if (!ok) return;
     pushToCart();
-    navigate('/cart');
+    navigate('/checkout/shipping');
   };
 
   if (loading) {
     return (
       <div className="storefront">
+        <Seo title="Loading product" description="Loading fashion jewellery details." path={`/product/${slug}`} noindex />
         <StoreHeader />
         <div className="store-container collections-detail-section">
           <p className="product-lead-copy">Loading piece…</p>
@@ -135,10 +168,16 @@ const ProductDetail = () => {
   if (notFound || !product) {
     return (
       <div className="storefront">
+        <Seo
+          title="Product unavailable | Nandys Aura"
+          description="This fashion jewellery piece is unavailable or has been removed from Nandys Aura."
+          path={`/product/${slug}`}
+          noindex
+        />
         <StoreHeader />
         <div className="store-container collections-detail-section">
           <h1 className="product-title-serif">Piece not found</h1>
-          <p className="product-lead-copy">This antique design is unavailable or has been removed.</p>
+          <p className="product-lead-copy">This design is unavailable or has been removed.</p>
           <Link to="/collections" className="cta-btn btn-buy-now" style={{ display: 'inline-flex', width: 'auto', padding: '0 1.75rem', alignItems: 'center', textDecoration: 'none' }}>
             Browse collections
           </Link>
@@ -148,8 +187,25 @@ const ProductDetail = () => {
     );
   }
 
+  const path = productPath(product);
+  const productSeo = buildProductSeo(product);
+  const categoryName = product.specs?.category || '';
+  const categoryHref = categoryName ? categoryPath(categoryName) : '/collections';
+  const hasReviews = Number(reviewStats.count) > 0 && Number(reviewStats.average) > 0;
+
   return (
     <div className="storefront">
+      <Seo
+        title={productSeo.title}
+        description={productSeo.description}
+        path={path}
+        image={product.images?.[0]}
+        type="product"
+      />
+      <JsonLd
+        id="product-jsonld"
+        data={productJsonLd(product, path, hasReviews ? reviewStats : null)}
+      />
       <StoreHeader />
 
       {toast && (
@@ -161,17 +217,36 @@ const ProductDetail = () => {
 
       <section className="collections-detail-section">
         <div className="store-container">
-          <Link to="/collections" className="co-back" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '1.25rem', color: 'inherit', textDecoration: 'none', fontSize: '0.9rem' }}>
-            <ArrowLeft size={16} /> Back to collections
-          </Link>
+          <div className="product-page-head">
+            <Breadcrumbs
+              items={[
+                { name: 'Home', path: '/' },
+                { name: 'Collections', path: '/collections' },
+                ...(categoryName
+                  ? [{ name: categoryName, path: categoryHref }]
+                  : []),
+                { name: product.title, path },
+              ]}
+            />
+            <Link to="/collections" className="co-back product-page-back">
+              <ArrowLeft size={16} /> Back to collections
+            </Link>
+          </div>
 
           <div className="product-detail-grid">
             <div className="product-gallery-col">
               <div className="main-image-card">
-                <img
+                <ProductImageViewer
+                  key={product.images[selectedImageIndex] || product.images[0]}
                   src={product.images[selectedImageIndex] || product.images[0]}
-                  alt={product.title}
-                  className="main-product-img"
+                  alt={`${product.title} — ${categoryName || 'fashion jewellery'} from Nandys Aura`}
+                  objectPosition={
+                    /earring/i.test(product.specs?.category || product.title || '')
+                      ? 'center 78%'
+                      : /necklace|pendant|bridal/i.test(product.specs?.category || product.title || '')
+                        ? 'center 38%'
+                        : 'center center'
+                  }
                 />
               </div>
 
@@ -197,7 +272,11 @@ const ProductDetail = () => {
 
             <div className="product-info-col">
               {product.specs?.category && (
-                <p className="product-category-label">{product.specs.category}</p>
+                <p className="product-category-label">
+                  <Link to={categoryHref} style={{ color: 'inherit', textDecoration: 'none' }}>
+                    {product.specs.category}
+                  </Link>
+                </p>
               )}
               <h1 className="product-title-serif">{product.title}</h1>
 
@@ -212,14 +291,23 @@ const ProductDetail = () => {
                 <p className="product-offer-tag">{product.specs.offerTag}</p>
               )}
 
-              <div className="product-rating-row">
-                <div className="stars-flex">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} size={15} fill="#b08d3e" stroke="none" />
-                  ))}
-                </div>
-                <span className="review-count">({product.reviewsCount})</span>
-              </div>
+              {hasReviews && (
+                <a href="#reviews" className="product-rating-row" style={{ textDecoration: 'none', color: 'inherit' }}>
+                  <div className="stars-flex">
+                    {[...Array(5)].map((_, i) => (
+                      <Star
+                        key={i}
+                        size={15}
+                        fill={i < Math.round(reviewStats.average) ? '#b08d3e' : 'none'}
+                        stroke={i < Math.round(reviewStats.average) ? 'none' : '#c4c0b4'}
+                      />
+                    ))}
+                  </div>
+                  <span className="review-count">
+                    {reviewStats.average.toFixed(1)} ({reviewStats.count})
+                  </span>
+                </a>
+              )}
 
               <div className="product-lead-copy">
                 <p>{product.description}</p>
@@ -290,11 +378,11 @@ const ProductDetail = () => {
                 </div>
                 <div className="trust-badge">
                   <Truck size={22} className="badge-icon" />
-                  <span>Free express shipping</span>
+                  <span>Pincode-based shipping</span>
                 </div>
                 <div className="trust-badge">
-                  <RotateCcw size={22} className="badge-icon" />
-                  <span>Easy 7-day return</span>
+                  <ShieldCheck size={22} className="badge-icon" />
+                  <span>All sales final</span>
                 </div>
                 <div className="trust-badge">
                   <Gem size={22} className="badge-icon" />
@@ -322,7 +410,16 @@ const ProductDetail = () => {
                 <button
                   type="button"
                   className={`cta-btn btn-wishlist${isWishlisted(product.id) ? ' active' : ''}`}
-                  onClick={() => toggleWishlist(product)}
+                  onClick={() =>
+                    toggleWishlistSecure({
+                      product,
+                      productId: product.id,
+                      isWishlisted,
+                      toggleWishlist,
+                      navigate,
+                      returnTo: productPath(product) || `/product/${slug}`,
+                    })
+                  }
                   aria-pressed={isWishlisted(product.id)}
                 >
                   <Heart size={17} />
@@ -363,6 +460,16 @@ const ProductDetail = () => {
         </div>
       </section>
 
+      <section className="section" id="reviews" style={{ paddingTop: '2rem', paddingBottom: '1rem' }}>
+        <div className="store-container">
+          <ProductReviews
+            productId={product.slug || product.id}
+            productPath={path}
+            onStatsChange={setReviewStats}
+          />
+        </div>
+      </section>
+
       {related.length > 0 && (
         <section className="section related-products-section">
           <div className="store-container">
@@ -374,7 +481,11 @@ const ProductDetail = () => {
               {related.map((item) => (
                 <Link key={item.id} to={productPath(item)} className="related-product-card" style={{ textDecoration: 'none', color: 'inherit' }}>
                   <div className="related-card-media" style={{ position: 'relative' }}>
-                    <img src={item.images[0]} alt={item.title} />
+                    <img
+                      src={item.images[0]}
+                      alt={`${item.title} — related fashion jewellery`}
+                      loading="lazy"
+                    />
                     <button
                       type="button"
                       className={`wishlist-heart-btn${isWishlisted(item.id) ? ' active' : ''}`}
@@ -387,7 +498,14 @@ const ProductDetail = () => {
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        toggleWishlist(item);
+                        toggleWishlistSecure({
+                          product: item,
+                          productId: item.id,
+                          isWishlisted,
+                          toggleWishlist,
+                          navigate,
+                          returnTo: productPath(product) || `/product/${slug}`,
+                        });
                       }}
                     >
                       <Heart size={17} />

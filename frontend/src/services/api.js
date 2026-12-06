@@ -69,6 +69,18 @@ export const loginUserApi = (credentials) => api.post(`/customers/login`, creden
 export const googleLoginApi = (payload) => api.post(`/customers/google`, payload);
 export const fetchMyOrders = (email) => api.get(`/orders`, { params: { email } });
 
+// Reviews (signed-in + Delivered order required to create)
+export const fetchProductReviewsApi = (idOrSlug) =>
+  api.get(`/reviews/product/${encodeURIComponent(idOrSlug)}`);
+export const fetchReviewEligibilityApi = (email, productId) =>
+  api.get(`/reviews/eligibility`, { params: { email, productId } });
+export const createReviewApi = (payload) => api.post(`/reviews`, payload);
+export const fetchAdminReviewsApi = (search = '', status = '') =>
+  api.get(`/reviews`, { params: { search, status } });
+export const updateReviewStatusApi = (id, status) =>
+  api.put(`/reviews/${id}/status`, { status });
+export const deleteReviewApi = (id) => api.delete(`/reviews/${id}`);
+
 // Reports API (Customized date range & product based)
 export const fetchReports = (startDate = '', endDate = '', productId = '') =>
   api.get(`/reports`, { params: { startDate, endDate, productId } });

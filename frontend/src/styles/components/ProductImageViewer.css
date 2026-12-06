@@ -1,0 +1,231 @@
+/* Amazon-style lens + side zoom (desktop) + fullscreen zoom (mobile) */
+
+.product-zoom {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+}
+
+.product-zoom__stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #f3eee6;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.product-zoom__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Fill the box edge-to-edge — no side gaps */
+  object-fit: cover;
+  object-position: center center;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+/* Semi-transparent blue lens (Amazon desktop) */
+.product-zoom__lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  pointer-events: none;
+  border: 1px solid rgba(15, 98, 180, 0.65);
+  background:
+    linear-gradient(rgba(70, 140, 220, 0.32), rgba(70, 140, 220, 0.32)),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 9px,
+      rgba(255, 255, 255, 0.25) 9px,
+      rgba(255, 255, 255, 0.25) 10px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 9px,
+      rgba(255, 255, 255, 0.25) 9px,
+      rgba(255, 255, 255, 0.25) 10px
+    );
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  will-change: transform;
+}
+
+/* Magnified panel — portaled to body */
+.product-zoom__result {
+  position: fixed;
+  z-index: 1300;
+  border-radius: 16px;
+  border: 1px solid rgba(61, 67, 30, 0.14);
+  background-color: #f3eee6;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.product-zoom__result-img {
+  display: block;
+  max-width: none;
+  object-fit: cover;
+  object-position: center center;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+}
+
+.product-zoom__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 0.85rem;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(26, 26, 20, 0.62);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.product-zoom__hint--mobile {
+  display: none;
+}
+
+.product-zoom__stage:hover .product-zoom__hint--desktop,
+.product-zoom.is-hovering .product-zoom__hint--desktop {
+  opacity: 1;
+}
+
+/* Full-view lightbox */
+.product-zoom-lb {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(12, 12, 10, 0.9);
+  cursor: zoom-out;
+}
+
+.product-zoom-lb__close {
+  position: absolute;
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: max(0.75rem, env(safe-area-inset-right));
+  z-index: 2;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 1.7rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.product-zoom-lb__close:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.product-zoom-lb__frame {
+  position: relative;
+  width: min(92vw, 920px);
+  height: min(82vh, 920px);
+  overflow: hidden;
+  border-radius: 12px;
+  background: #1a1a14;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.product-zoom-lb__frame:active {
+  cursor: grabbing;
+}
+
+.product-zoom-lb__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: center center;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+}
+
+.product-zoom-lb__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 0.85rem;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: calc(100% - 1.5rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 720px) {
+  .product-zoom__stage {
+    min-height: 320px;
+    cursor: zoom-in;
+  }
+
+  .product-zoom__hint--desktop {
+    display: none;
+  }
+
+  .product-zoom__hint--mobile {
+    display: block;
+    opacity: 0.95;
+    font-size: 0.7rem;
+    bottom: 0.7rem;
+  }
+
+  /* Side lens panel is desktop-only */
+  .product-zoom__lens,
+  .product-zoom__result {
+    display: none !important;
+  }
+
+  .product-zoom-lb {
+    padding: 0;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+
+  .product-zoom-lb__frame {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    background: #0c0c0a;
+  }
+
+  .product-zoom-lb__hint {
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    font-size: 0.68rem;
+  }
+}

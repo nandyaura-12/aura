@@ -1,0 +1,19 @@
+# Nandys Aura — https://www.nandysaura.com
+User-agent: *
+Allow: /
+Allow: /collections
+Allow: /bestsellers
+Allow: /product/
+Allow: /shop/
+Allow: /about
+Allow: /contact
+Allow: /returns-policy
+
+Disallow: /cart
+Disallow: /login
+Disallow: /account
+Disallow: /wishlist
+Disallow: /checkout
+Disallow: /admin
+
+Sitemap: https://www.nandysaura.com/sitemap.xml

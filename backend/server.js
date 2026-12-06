@@ -14,6 +14,8 @@ import reportRoutes from './routes/reportRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 import shippingRoutes from './routes/shippingRoutes.js';
+import seoRoutes from './routes/seoRoutes.js';
+import reviewRoutes from './routes/reviewRoutes.js';
 
 dotenv.config();
 
@@ -80,6 +82,7 @@ app.get('/', (req, res) => {
     status: 'ok',
     service: 'Aura API',
     health: '/api/health',
+    sitemap: '/sitemap.xml',
   });
 });
 
@@ -87,6 +90,9 @@ app.get('/', (req, res) => {
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'Aura Admin API is active & healthy' });
 });
+
+// Public SEO (dynamic sitemap from MongoDB products + categories)
+app.use('/', seoRoutes);
 
 // API Routes
 app.use('/api/products', productRoutes);
@@ -98,6 +104,7 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/shipping', shippingRoutes);
+app.use('/api/reviews', reviewRoutes);
 
 // Error handling middleware (keep CORS headers so upload failures are readable)
 app.use((err, req, res, next) => {

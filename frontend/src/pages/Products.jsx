@@ -22,7 +22,36 @@ import {
 import { formatInr } from '../data/catalog';
 import '../styles/pages/Products.css';
 
-const categoryLabel = (category) => (category === 'All' ? 'All Collections' : category);
+const SPECIAL_COLLECTIONS = [
+  { id: 'just-arrived', label: 'Just Arrived' },
+  { id: 'best-sellers', label: 'Best Sellers' },
+];
+
+const JUST_ARRIVED_DAYS = 30;
+
+const categoryLabel = (category, filter = '') => {
+  if (filter === 'just-arrived') return 'Just Arrived';
+  if (filter === 'best-sellers') return 'Best Sellers';
+  return category === 'All' ? 'All Collections' : category;
+};
+
+const applySpecialFilter = (list, filter) => {
+  if (filter === 'best-sellers') {
+    return list.filter((product) => Boolean(product.isFeatured));
+  }
+  if (filter === 'just-arrived') {
+    const byNewest = [...list].sort(
+      (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+    );
+    const cutoff = Date.now() - JUST_ARRIVED_DAYS * 24 * 60 * 60 * 1000;
+    const recent = byNewest.filter((product) => {
+      const created = new Date(product.createdAt || 0).getTime();
+      return Number.isFinite(created) && created >= cutoff;
+    });
+    return recent.length > 0 ? recent : byNewest.slice(0, 20);
+  }
+  return list;
+};
 
 const RING_TYPES = [
   'Temple Ring',
@@ -40,10 +69,14 @@ const isRingsCategory = (category) => String(category || '').toLowerCase() === '
 const Products = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryParam = searchParams.get('category') || 'All';
+  const filterParam = searchParams.get('filter') || '';
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState(() => searchParams.get('q') || '');
-  const [selectedCategory, setSelectedCategory] = useState(categoryParam);
+  const [selectedCategory, setSelectedCategory] = useState(
+    filterParam ? 'All' : categoryParam
+  );
+  const [collectionFilter, setCollectionFilter] = useState(filterParam);
 
   useEffect(() => {
     setSearch(searchParams.get('q') || '');
@@ -60,10 +93,32 @@ const Products = () => {
   const [loading, setLoading] = useState(true);
   const categoryMenuRef = useRef(null);
 
-  // Sidebar Collections dropdown links here with ?category=…
+  // Sidebar / dropdown: ?category=… or ?filter=just-arrived|best-sellers
   useEffect(() => {
-    setSelectedCategory(categoryParam);
-  }, [categoryParam]);
+    const nextFilter = searchParams.get('filter') || '';
+    const nextCategory = searchParams.get('category') || 'All';
+    setCollectionFilter(nextFilter);
+    setSelectedCategory(nextFilter ? 'All' : nextCategory);
+  }, [searchParams]);
+
+  const selectCollection = (value) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('q');
+    if (value === 'just-arrived' || value === 'best-sellers') {
+      next.delete('category');
+      next.set('filter', value);
+      setCollectionFilter(value);
+      setSelectedCategory('All');
+    } else {
+      next.delete('filter');
+      if (value === 'All') next.delete('category');
+      else next.set('category', value);
+      setCollectionFilter('');
+      setSelectedCategory(value);
+    }
+    setSearchParams(next, { replace: true });
+    setCategoryMenuOpen(false);
+  };
 
   useEffect(() => {
     if (!categoryMenuOpen) return;
@@ -113,6 +168,7 @@ const Products = () => {
     ringType: '',
     images: [],
     offerTag: '',
+    isFeatured: false,
     status: 'Active',
   });
 
@@ -132,12 +188,15 @@ const Products = () => {
   const loadData = async () => {
     try {
       setLoading(true);
+      const categoryForApi = collectionFilter ? 'All' : selectedCategory;
       const [prodRes, catRes] = await Promise.allSettled([
-        fetchProducts(search, selectedCategory),
+        fetchProducts(search, categoryForApi),
         fetchCategories(),
       ]);
 
-      if (prodRes.status === 'fulfilled') setProducts(prodRes.value.data);
+      if (prodRes.status === 'fulfilled') {
+        setProducts(applySpecialFilter(prodRes.value.data || [], collectionFilter));
+      }
       if (catRes.status === 'fulfilled') setCategories(catRes.value.data);
     } catch (err) {
       console.error('Error fetching products:', err);
@@ -148,7 +207,7 @@ const Products = () => {
 
   useEffect(() => {
     loadData();
-  }, [search, selectedCategory]);
+  }, [search, selectedCategory, collectionFilter]);
 
   const handleOpenModal = (product = null) => {
     if (product) {
@@ -167,6 +226,7 @@ const Products = () => {
         ringType: product.ringType || '',
         images: product.images || [],
         offerTag: product.offerTag || '',
+        isFeatured: Boolean(product.isFeatured),
         status: product.status || 'Active',
       });
     } else {
@@ -186,6 +246,7 @@ const Products = () => {
         ringType: '',
         images: [],
         offerTag: '',
+        isFeatured: false,
         status: 'Active',
       });
     }
@@ -255,6 +316,7 @@ const Products = () => {
       purity: '',
       weightGrams: '',
       ringType: rings ? formData.ringType : '',
+      isFeatured: Boolean(formData.isFeatured),
     };
     try {
       if (editingProduct) {
@@ -312,36 +374,45 @@ const Products = () => {
             aria-expanded={categoryMenuOpen}
             onClick={() => setCategoryMenuOpen((open) => !open)}
           >
-            <span>{categoryLabel(selectedCategory)}</span>
+            <span>{categoryLabel(selectedCategory, collectionFilter)}</span>
             <ChevronDown size={15} aria-hidden />
           </button>
           {categoryMenuOpen && (
             <ul className="category-dropdown__menu" role="listbox" aria-label="Filter by collection">
-              <li role="option" aria-selected={selectedCategory === 'All'}>
+              <li role="option" aria-selected={!collectionFilter && selectedCategory === 'All'}>
                 <button
                   type="button"
-                  className={`category-dropdown__option${selectedCategory === 'All' ? ' is-active' : ''}`}
-                  onClick={() => {
-                    setSelectedCategory('All');
-                    setCategoryMenuOpen(false);
-                  }}
+                  className={`category-dropdown__option${!collectionFilter && selectedCategory === 'All' ? ' is-active' : ''}`}
+                  onClick={() => selectCollection('All')}
                 >
                   All Collections
                 </button>
               </li>
+              {SPECIAL_COLLECTIONS.map((item) => (
+                <li
+                  key={item.id}
+                  role="option"
+                  aria-selected={collectionFilter === item.id}
+                >
+                  <button
+                    type="button"
+                    className={`category-dropdown__option${collectionFilter === item.id ? ' is-active' : ''}`}
+                    onClick={() => selectCollection(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                </li>
+              ))}
               {categories.map((cat) => (
                 <li
                   key={cat._id || cat.name}
                   role="option"
-                  aria-selected={selectedCategory === cat.name}
+                  aria-selected={!collectionFilter && selectedCategory === cat.name}
                 >
                   <button
                     type="button"
-                    className={`category-dropdown__option${selectedCategory === cat.name ? ' is-active' : ''}`}
-                    onClick={() => {
-                      setSelectedCategory(cat.name);
-                      setCategoryMenuOpen(false);
-                    }}
+                    className={`category-dropdown__option${!collectionFilter && selectedCategory === cat.name ? ' is-active' : ''}`}
+                    onClick={() => selectCollection(cat.name)}
                   >
                     {cat.name}
                   </button>
@@ -718,6 +789,17 @@ const Products = () => {
               value={formData.offerTag}
               onChange={(e) => setFormData({ ...formData, offerTag: e.target.value })}
             />
+          </div>
+
+          <div className="form-group">
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={Boolean(formData.isFeatured)}
+                onChange={(e) => setFormData({ ...formData, isFeatured: e.target.checked })}
+              />
+              <span>Mark as Best Seller</span>
+            </label>
           </div>
 
           <div className="form-group">

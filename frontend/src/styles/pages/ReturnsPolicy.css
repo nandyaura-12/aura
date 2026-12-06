@@ -35,8 +35,15 @@
 
 .returns-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.25rem;
+}
+
+.returns-block a {
+  color: var(--olive, #4a5a3a);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .returns-block {
@@ -119,6 +126,12 @@
 .returns-btn--ghost {
   background: transparent;
   color: var(--olive, #4a5a3a);
+}
+
+@media (max-width: 980px) {
+  .returns-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 760px) {

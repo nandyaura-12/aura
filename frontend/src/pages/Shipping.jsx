@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus } from 'lucide-react';
 import StoreHeader from '../components/store/StoreHeader';
@@ -7,6 +7,7 @@ import CheckoutStepper from '../components/checkout/CheckoutStepper';
 import OrderSummary from '../components/checkout/OrderSummary';
 import { addressLines, emptyAddress } from '../data/checkout';
 import { useCart } from '../context/CartContext';
+import { getStoredUser } from '../data/userAuth';
 import '../styles/pages/storefront.css';
 import '../styles/pages/Checkout.css';
 
@@ -28,6 +29,17 @@ const Shipping = () => {
   const [draft, setDraft] = useState(emptyAddress);
   const [formError, setFormError] = useState('');
   const [contactError, setContactError] = useState('');
+
+  useEffect(() => {
+    const user = getStoredUser();
+    if (!user) return;
+    setContact({
+      email: user.email || contact.email,
+      phone: user.phone || contact.phone,
+    });
+    // Prefill once from account — intentional mount sync.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const openNew = () => {
     setEditingId(null);

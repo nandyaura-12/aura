@@ -80,18 +80,24 @@
 }
 
 .wishlist-card-media {
+  position: relative;
   border: none;
   padding: 0;
-  background: none;
+  background: #ebe6dc;
   cursor: pointer;
   display: block;
   width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
 }
 
 .wishlist-card-media img {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  height: 100%;
   object-fit: cover;
+  object-position: center center;
   display: block;
 }
 
@@ -271,6 +277,7 @@
 
 @media (max-width: 420px) {
   .wishlist-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
   }
 }

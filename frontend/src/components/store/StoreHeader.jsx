@@ -114,14 +114,10 @@ const StoreHeader = () => {
 
   const closeCollections = () => setCollectionsOpen(false);
 
-  // Keep header search in sync with /collections?q=
+  // Sync header search only when landing on collections with ?q=
   useEffect(() => {
     if (location.pathname === '/collections') {
       setSearchQuery(searchParams.get('q') || '');
-      return;
-    }
-    if (!location.pathname.startsWith('/collections')) {
-      setSearchQuery('');
     }
   }, [location.pathname, searchParams]);
 
@@ -195,15 +191,17 @@ const StoreHeader = () => {
 
   const searchField = (className) => (
     <form className={className} role="search" onSubmit={submitSearch}>
-      <Search size={16} aria-hidden="true" />
       <input
         type="search"
-        placeholder="Search anything..."
+        placeholder="Search jewellery, SKU…"
         aria-label="Search"
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
         enterKeyHint="search"
       />
+      <button type="submit" className="store-search__btn" aria-label="Search">
+        <Search size={16} aria-hidden="true" />
+      </button>
     </form>
   );
 
@@ -244,10 +242,20 @@ const StoreHeader = () => {
               <ShoppingBag size={20} strokeWidth={1.5} />
               {itemCount > 0 && <span className="cart-count">{itemCount}</span>}
             </Link>
+            {user && (
+              <Link
+                to="/account/orders"
+                className="orders-link"
+                aria-label="My Orders"
+                title="My Orders"
+              >
+                My Orders
+              </Link>
+            )}
             <Link
               to={user ? '/account' : '/login'}
               aria-label={user ? `Account — ${user.name}` : 'Login'}
-              title={user ? `${user.name} · My Orders` : 'Login'}
+              title={user ? `${user.name} · Account` : 'Login'}
               className="account-link"
             >
               {user ? (
@@ -283,7 +291,6 @@ const StoreHeader = () => {
       <nav className="nav-links-bar">
         <div className="store-container nav-links-inner">
           <Link to="/">HOME</Link>
-          <Link to="/#shop">SHOP</Link>
           <div
             className="nav-dropdown"
             ref={collectionsRef}
@@ -307,7 +314,7 @@ const StoreHeader = () => {
               <div className="collections-dropdown">
                 <div className="collections-dropdown__col">
                   <Link to="/collections" onClick={closeCollections}>Just Arrived</Link>
-                  <Link to="/#bestsellers" onClick={closeCollections}>Best Sellers</Link>
+                  <Link to="/bestsellers" onClick={closeCollections}>Best Sellers</Link>
                 </div>
                 {menuSections.map((section) => (
                   <div className="collections-dropdown__col" key={section.menuName}>
@@ -349,15 +356,6 @@ const StoreHeader = () => {
           >
             HOME
           </Link>
-          <Link
-            to="/#shop"
-            onClick={() => {
-              setMenuOpen(false);
-              setMobileCollectionsOpen(false);
-            }}
-          >
-            SHOP
-          </Link>
           <button
             type="button"
             className="mobile-nav__toggle"
@@ -386,7 +384,7 @@ const StoreHeader = () => {
                 Just Arrived
               </Link>
               <Link
-                to="/#bestsellers"
+                to="/bestsellers"
                 onClick={() => {
                   setMenuOpen(false);
                   setMobileCollectionsOpen(false);
@@ -450,7 +448,7 @@ const StoreHeader = () => {
             WISHLIST{wishlistCount ? ` (${wishlistCount})` : ''}
           </Link>
           <Link
-            to={user ? '/account' : '/login'}
+            to={user ? '/account/orders' : '/login'}
             onClick={() => {
               setMenuOpen(false);
               setMobileCollectionsOpen(false);

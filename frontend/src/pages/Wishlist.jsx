@@ -7,6 +7,10 @@ import StoreFooter from '../components/store/StoreFooter';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
 import { formatInr, productPath } from '../data/catalog';
+import {
+  loginPathWithRedirect,
+  promptStoreLogin,
+} from '../lib/requireStoreLogin';
 import '../styles/pages/storefront.css';
 import '../styles/pages/Wishlist.css';
 
@@ -15,7 +19,17 @@ const Wishlist = () => {
   const { wishlistItems, removeFromWishlist } = useWishlist();
   const { addItem } = useCart();
 
-  const handleAddToCart = (item) => {
+  const handleAddToCart = async (item) => {
+    const auth = await promptStoreLogin({
+      title: 'Sign in to add to cart',
+      text: 'Sign in first to add pieces and checkout — like Amazon.',
+      confirmText: 'Sign in',
+      cancelText: 'Cancel',
+    });
+    if (!auth.loggedIn) {
+      if (auth.goLogin) navigate(loginPathWithRedirect('/wishlist'));
+      return;
+    }
     addItem({
       id: item.slug || item.id,
       title: item.title,

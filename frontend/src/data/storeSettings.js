@@ -6,7 +6,7 @@ export const DEFAULT_STORE_SETTINGS = {
   bannerEnabled: true,
   bannerText: 'Flat 20% off on VA for Online Gold Jewellery.',
   useCustomBanner: false,
-  contactEmail: 'hello@nandysaura.com',
+  contactEmail: 'nandys.aura@gmail.com',
   contactPhone: '+91 44 4850 0321',
   contactWhatsapp: '+91 98765 43210',
   contactAddress: 'Chennai, Tamil Nadu',

@@ -121,6 +121,27 @@ select {
   -webkit-tap-highlight-color: transparent;
 }
 
+img,
+video,
+svg,
+canvas {
+  max-width: 100%;
+}
+
+@media (max-width: 768px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* Avoid iOS auto-zoom on focus without changing desktop look */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 480px) {
   html {
     -webkit-text-size-adjust: 100%;

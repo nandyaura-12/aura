@@ -3,8 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { fetchOrders, updateOrderStatusApi } from '../services/api';
 import Modal from '../components/Modal';
 import { toast } from '../lib/toast';
-import { Eye, Search, ChevronDown } from 'lucide-react';
+import { Eye, Search, ChevronDown, Download } from 'lucide-react';
 import { formatInr } from '../data/catalog';
+import { downloadOrderInvoicePdf, formatOrderDateTime } from '../lib/orderInvoicePdf';
 import '../styles/pages/Orders.css';
 
 const STATUS_FILTERS = ['All', 'Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
@@ -17,9 +18,11 @@ const Orders = () => {
   const [orders, setOrders] = useState([]);
   const [statusFilter, setStatusFilter] = useState('All');
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
+  const [rowStatusOpenId, setRowStatusOpenId] = useState(null);
   const [search, setSearch] = useState(() => searchParams.get('q') || '');
   const [loading, setLoading] = useState(true);
   const statusMenuRef = useRef(null);
+  const rowStatusRef = useRef(null);
 
   useEffect(() => {
     setSearch(searchParams.get('q') || '');
@@ -33,16 +36,23 @@ const Orders = () => {
     setSearchParams(next, { replace: true });
   };
 
-  // Invoice Modal
   const [selectedOrder, setSelectedOrder] = useState(null);
 
   useEffect(() => {
-    if (!statusMenuOpen) return;
+    if (!statusMenuOpen && !rowStatusOpenId) return undefined;
     const onPointerDown = (e) => {
-      if (!statusMenuRef.current?.contains(e.target)) setStatusMenuOpen(false);
+      if (statusMenuOpen && !statusMenuRef.current?.contains(e.target)) {
+        setStatusMenuOpen(false);
+      }
+      if (rowStatusOpenId && !rowStatusRef.current?.contains(e.target)) {
+        setRowStatusOpenId(null);
+      }
     };
     const onKey = (e) => {
-      if (e.key === 'Escape') setStatusMenuOpen(false);
+      if (e.key === 'Escape') {
+        setStatusMenuOpen(false);
+        setRowStatusOpenId(null);
+      }
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKey);
@@ -50,7 +60,7 @@ const Orders = () => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [statusMenuOpen]);
+  }, [statusMenuOpen, rowStatusOpenId]);
 
   const loadOrders = async () => {
     try {
@@ -70,6 +80,7 @@ const Orders = () => {
 
   const handleStatusChange = async (orderId, newStatus) => {
     try {
+      setRowStatusOpenId(null);
       await updateOrderStatusApi(orderId, { orderStatus: newStatus });
       toast.success(`Order status updated to ${newStatus}`);
       loadOrders();
@@ -78,12 +89,23 @@ const Orders = () => {
     }
   };
 
+  const handleExportPdf = (order) => {
+    try {
+      downloadOrderInvoicePdf(order);
+      toast.success(`Invoice ${order.orderId} downloaded`);
+    } catch (err) {
+      toast.error(err.message || 'Could not export invoice PDF.');
+    }
+  };
+
   return (
     <div>
       <div className="page-header">
         <div>
           <h1 className="page-title">Manage Antique Orders</h1>
-          <p className="page-subtitle">Track antique piece orders, update delivery statuses, and inspect purchase invoices</p>
+          <p className="page-subtitle">
+            Track antique piece orders, see when customers ordered, and export PDF invoices
+          </p>
         </div>
       </div>
 
@@ -149,7 +171,7 @@ const Orders = () => {
                 <th>Payment Status</th>
                 <th>Order Status</th>
                 <th>Total</th>
-                <th>Date</th>
+                <th>Ordered at</th>
                 <th className="th-actions">Actions</th>
               </tr>
             </thead>
@@ -157,12 +179,18 @@ const Orders = () => {
               {orders.length > 0 ? (
                 orders.map((order) => (
                   <tr key={order._id || order.orderId}>
-                    <td data-label="Order ID" data-span="full" style={{ fontFamily: 'var(--font-mono)', fontWeight: '700' }}>
+                    <td
+                      data-label="Order ID"
+                      data-span="full"
+                      style={{ fontFamily: 'var(--font-mono)', fontWeight: '700' }}
+                    >
                       {order.orderId}
                     </td>
                     <td data-label="Customer" data-span="full">
                       <div style={{ fontWeight: '600' }}>{order.customerName}</div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{order.customerEmail}</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                        {order.customerEmail}
+                      </div>
                     </td>
                     <td data-label="Payment">
                       <span className={`badge badge-${order.paymentStatus?.toLowerCase()}`}>
@@ -170,30 +198,81 @@ const Orders = () => {
                       </span>
                     </td>
                     <td data-label="Status">
-                      <label className="status-select-wrap">
-                        <select
-                          className="status-select"
-                          value={order.orderStatus}
-                          onChange={(e) => handleStatusChange(order._id, e.target.value)}
+                      <div
+                        className="status-dropdown status-dropdown--row"
+                        ref={rowStatusOpenId === order._id ? rowStatusRef : null}
+                      >
+                        <button
+                          type="button"
+                          className={`status-dropdown__trigger${
+                            rowStatusOpenId === order._id ? ' is-open' : ''
+                          }`}
+                          aria-haspopup="listbox"
+                          aria-expanded={rowStatusOpenId === order._id}
                           aria-label={`Status for ${order.orderId}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setStatusMenuOpen(false);
+                            setRowStatusOpenId((id) =>
+                              id === order._id ? null : order._id
+                            );
+                          }}
                         >
-                          {ORDER_STATUSES.map((status) => (
-                            <option key={status} value={status}>
-                              {status}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown size={14} aria-hidden />
-                      </label>
+                          <span>{order.orderStatus}</span>
+                          <ChevronDown size={14} aria-hidden />
+                        </button>
+                        {rowStatusOpenId === order._id && (
+                          <ul
+                            className="status-dropdown__menu"
+                            role="listbox"
+                            aria-label={`Update status for ${order.orderId}`}
+                          >
+                            {ORDER_STATUSES.map((status) => (
+                              <li
+                                key={status}
+                                role="option"
+                                aria-selected={order.orderStatus === status}
+                              >
+                                <button
+                                  type="button"
+                                  className={`status-dropdown__option${
+                                    order.orderStatus === status ? ' is-active' : ''
+                                  }`}
+                                  onClick={() => handleStatusChange(order._id, status)}
+                                >
+                                  {status}
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
                     </td>
-                    <td data-label="Total" style={{ fontWeight: '700' }}>{formatInr(order.totalAmount)}</td>
-                    <td data-label="Date" style={{ color: 'var(--text-muted)' }}>
-                      {new Date(order.createdAt || Date.now()).toLocaleDateString()}
+                    <td data-label="Total" style={{ fontWeight: '700' }}>
+                      {formatInr(order.totalAmount)}
+                    </td>
+                    <td data-label="Ordered at" className="orders-table__datetime">
+                      <span className="orders-table__date-main">
+                        {formatOrderDateTime(order.createdAt)}
+                      </span>
                     </td>
                     <td className="td-actions mobile-actions" data-label="Actions">
-                      <button className="btn btn-secondary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }} onClick={() => setSelectedOrder(order)}>
-                        <Eye size={14} /> View Invoice
-                      </button>
+                      <div className="orders-table__actions">
+                        <button
+                          type="button"
+                          className="btn btn-secondary orders-table__action-btn"
+                          onClick={() => setSelectedOrder(order)}
+                        >
+                          <Eye size={14} /> View
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-primary orders-table__action-btn"
+                          onClick={() => handleExportPdf(order)}
+                        >
+                          <Download size={14} /> PDF
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -209,7 +288,6 @@ const Orders = () => {
         </div>
       </div>
 
-      {/* Invoice Details Modal */}
       <Modal
         isOpen={!!selectedOrder}
         onClose={() => setSelectedOrder(null)}
@@ -217,15 +295,45 @@ const Orders = () => {
       >
         {selectedOrder && (
           <div className="order-invoice">
+            <div className="order-invoice__toolbar">
+              <div className="order-invoice__placed">
+                <div className="order-invoice__label">Ordered at</div>
+                <div className="order-invoice__name">
+                  {formatOrderDateTime(selectedOrder.createdAt)}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => handleExportPdf(selectedOrder)}
+              >
+                <Download size={15} /> Download PDF Invoice
+              </button>
+            </div>
+
             <div className="order-invoice__meta">
               <div>
                 <div className="order-invoice__label">Customer</div>
                 <div className="order-invoice__name">{selectedOrder.customerName}</div>
+                <div className="order-invoice__muted">{selectedOrder.customerEmail}</div>
                 <div className="order-invoice__muted">{selectedOrder.customerPhone}</div>
               </div>
               <div>
                 <div className="order-invoice__label">Shipping Address</div>
                 <div className="order-invoice__muted">{selectedOrder.shippingAddress}</div>
+              </div>
+            </div>
+
+            <div className="order-invoice__meta order-invoice__meta--status">
+              <div>
+                <div className="order-invoice__label">Payment</div>
+                <div className="order-invoice__muted">
+                  {selectedOrder.paymentStatus} · {selectedOrder.paymentMethod || '—'}
+                </div>
+              </div>
+              <div>
+                <div className="order-invoice__label">Order status</div>
+                <div className="order-invoice__muted">{selectedOrder.orderStatus}</div>
               </div>
             </div>
 

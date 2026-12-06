@@ -707,4 +707,16 @@
   .account-order-badges {
     flex-wrap: wrap;
   }
+
+  .account-actions,
+  .account-profile-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .account-actions .btn,
+  .account-profile-actions .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
 }

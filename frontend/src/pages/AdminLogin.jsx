@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Lock } from 'lucide-react';
+import { Eye, EyeOff, Lock } from 'lucide-react';
 import {
   getAdminEmail,
   isAdminLoggedIn,
@@ -81,8 +81,13 @@ const AdminLogin = () => {
                   autoComplete="current-password"
                   required
                 />
-                <button type="button" onClick={() => setShowPassword((v) => !v)}>
-                  {showPassword ? 'HIDE' : 'SHOW'}
+                <button
+                  type="button"
+                  className="admin-login__eye"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={16} strokeWidth={1.75} /> : <Eye size={16} strokeWidth={1.75} />}
                 </button>
               </span>
             </label>

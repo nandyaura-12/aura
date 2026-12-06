@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   Heart,
   ShieldCheck,
@@ -8,10 +8,13 @@ import {
   Sparkles,
   SlidersHorizontal,
   X,
+  ChevronDown,
 } from 'lucide-react';
 import { toast } from '../lib/toast';
 import StoreHeader from '../components/store/StoreHeader';
 import StoreFooter from '../components/store/StoreFooter';
+import Seo from '../components/seo/Seo';
+import Breadcrumbs from '../components/seo/Breadcrumbs';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
 import { jewellery } from '../data/images';
@@ -20,8 +23,15 @@ import {
   SHOP_CATEGORIES,
   getCategoryBySlug,
   categoryPath,
+  slugifyCategory,
 } from '../data/shopCategories';
+import { CATEGORY_SEO } from '../data/seoConfig';
 import { fetchProducts, fetchCategories } from '../services/api';
+import {
+  loginPathWithRedirect,
+  promptStoreLogin,
+} from '../lib/requireStoreLogin';
+import { toggleWishlistSecure } from '../lib/wishlistAuth';
 import '../styles/pages/storefront.css';
 import '../styles/pages/Wishlist.css';
 import '../styles/pages/CategoryShop.css';
@@ -50,20 +60,56 @@ const defaultFilters = {
 
 const CategoryShop = () => {
   const { categorySlug } = useParams();
+  const navigate = useNavigate();
   const { toggleWishlist, isWishlisted } = useWishlist();
   const { addItem } = useCart();
   const [categories, setCategories] = useState(SHOP_CATEGORIES);
   const [category, setCategory] = useState(() => getCategoryBySlug(categorySlug));
-  const [categoryReady, setCategoryReady] = useState(false);
+  const [categoryReady, setCategoryReady] = useState(() => Boolean(getCategoryBySlug(categorySlug)));
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sort, setSort] = useState('featured');
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortMenuRef = useRef(null);
   const [filters, setFilters] = useState(defaultFilters);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
+    if (!sortOpen) return undefined;
+    const onPointerDown = (event) => {
+      if (sortMenuRef.current && !sortMenuRef.current.contains(event.target)) {
+        setSortOpen(false);
+      }
+    };
+    const onKey = (event) => {
+      if (event.key === 'Escape') setSortOpen(false);
+    };
+    // Use click (not mousedown) so option buttons receive their click first.
+    document.addEventListener('click', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('click', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [sortOpen]);
+
+  const sortLabel =
+    SORT_OPTIONS.find((option) => option.value === sort)?.label || 'Featured';
+
+  const applySort = (value) => {
+    setSort(value);
+    setSortOpen(false);
+  };
+
+  // Resolve category immediately from local map; hydrate from API without blocking Sort UI.
+  useEffect(() => {
     let cancelled = false;
-    setCategoryReady(false);
+    const local = getCategoryBySlug(categorySlug);
+    setCategory(local || null);
+    setCategoryReady(true);
+    setFilters(defaultFilters);
+    setSort('featured');
+    setSortOpen(false);
 
     fetchCategories()
       .then((res) => {
@@ -76,19 +122,23 @@ const CategoryShop = () => {
           );
         const list = active.length ? active : SHOP_CATEGORIES;
         setCategories(list);
-        setCategory(
+        const matched =
           list.find((item) => item.slug === categorySlug) ||
-            getCategoryBySlug(categorySlug) ||
-            null
-        );
+          getCategoryBySlug(categorySlug) ||
+          null;
+        setCategory((prev) => {
+          if (!matched) return null;
+          // Keep same reference when slug/name unchanged so product fetch / sort state is not reset.
+          if (prev && prev.slug === matched.slug && prev.name === matched.name) {
+            return { ...prev, ...matched, slug: matched.slug, name: matched.name };
+          }
+          return matched;
+        });
       })
       .catch(() => {
         if (cancelled) return;
         setCategories(SHOP_CATEGORIES);
         setCategory(getCategoryBySlug(categorySlug) || null);
-      })
-      .finally(() => {
-        if (!cancelled) setCategoryReady(true);
       });
 
     return () => {
@@ -96,14 +146,14 @@ const CategoryShop = () => {
     };
   }, [categorySlug]);
 
+  // Fetch products by category name — do not reset sort when API only refreshes the same category.
   useEffect(() => {
-    if (!category) return undefined;
+    const categoryName = category?.name;
+    if (!categoryName) return undefined;
     let cancelled = false;
     setLoading(true);
-    setFilters(defaultFilters);
-    setSort('featured');
 
-    fetchProducts('', category.name)
+    fetchProducts('', categoryName)
       .then((res) => {
         if (cancelled) return;
         const active = (res.data || [])
@@ -121,11 +171,11 @@ const CategoryShop = () => {
     return () => {
       cancelled = true;
     };
-  }, [category]);
+  }, [category?.name]);
 
   const priceBounds = useMemo(() => {
     if (!products.length) return { min: 0, max: 50000 };
-    const prices = products.map((p) => p.unitPrice || 0);
+    const prices = products.map((p) => Number(p.unitPrice) || 0);
     return {
       min: Math.min(...prices),
       max: Math.max(...prices),
@@ -161,7 +211,8 @@ const CategoryShop = () => {
 
   const visibleProducts = useMemo(() => {
     let list = products.filter((product) => {
-      if (product.unitPrice > priceCeiling) return false;
+      const price = Number(product.unitPrice) || 0;
+      if (price > priceCeiling) return false;
       if (filters.inStockOnly && product.stock <= 0) return false;
       if (filters.featuredOnly && !product.isFeatured) return false;
       if (filters.onSaleOnly && !product.onSale) return false;
@@ -174,14 +225,21 @@ const CategoryShop = () => {
       return true;
     });
 
+    const priceOf = (p) => Number(p.unitPrice) || 0;
+    const timeOf = (p) => {
+      const t = new Date(p.createdAt || 0).getTime();
+      return Number.isFinite(t) ? t : 0;
+    };
+
     list = [...list].sort((a, b) => {
-      if (sort === 'price-asc') return a.unitPrice - b.unitPrice;
-      if (sort === 'price-desc') return b.unitPrice - a.unitPrice;
-      if (sort === 'newest') {
-        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+      if (sort === 'price-asc') return priceOf(a) - priceOf(b);
+      if (sort === 'price-desc') return priceOf(b) - priceOf(a);
+      if (sort === 'newest') return timeOf(b) - timeOf(a);
+      // featured (default): featured first, then A–Z
+      if (Boolean(a.isFeatured) !== Boolean(b.isFeatured)) {
+        return a.isFeatured ? -1 : 1;
       }
-      if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
-      return a.title.localeCompare(b.title);
+      return String(a.title || '').localeCompare(String(b.title || ''));
     });
 
     return list;
@@ -224,9 +282,21 @@ const CategoryShop = () => {
     }));
   };
 
-  const handleAddToBag = (product) => {
+  const handleAddToBag = async (product) => {
     if (product.stock <= 0) {
       toast.info('This piece is currently out of stock');
+      return;
+    }
+    const auth = await promptStoreLogin({
+      title: 'Sign in to add to cart',
+      text: 'Sign in first to add pieces and checkout — like Amazon.',
+      confirmText: 'Sign in',
+      cancelText: 'Cancel',
+    });
+    if (!auth.loggedIn) {
+      if (auth.goLogin) {
+        navigate(loginPathWithRedirect(categoryPath(category) || `/shop/${categorySlug}`));
+      }
       return;
     }
     addItem({
@@ -246,6 +316,7 @@ const CategoryShop = () => {
   if (!categoryReady) {
     return (
       <div className="storefront category-shop">
+        <Seo title="Loading collection" description="Loading fashion jewellery collection." path={`/shop/${categorySlug}`} noindex />
         <StoreHeader />
         <div className="store-container category-shop__loading">Loading collection…</div>
         <StoreFooter />
@@ -394,22 +465,54 @@ const CategoryShop = () => {
     </aside>
   );
 
+  const slugKey = category.slug || categorySlug || slugifyCategory(category.name);
+  const categorySeo = CATEGORY_SEO[slugKey] || {
+    title: `${category.name} | Fashion Jewellery | Nandys Aura`,
+    description:
+      category.description ||
+      `Shop ${category.name} fashion and imitation jewellery from Nandys Aura, Chennai.`,
+    h1: category.name,
+    intro:
+      category.description ||
+      `Hand-finished fashion jewellery from the ${category.name} edit — wearable pieces from Nandys Aura.`,
+    keywords: [category.name, 'Fashion Jewellery'],
+  };
+  const shopPath = `/shop/${slugKey}`;
+
   return (
-    <div className="storefront category-shop">
+    <div
+      className={`storefront category-shop category-shop--${
+        category.slug || categorySlug || slugifyCategory(category.name) || 'collection'
+      }`}
+    >
+      <Seo
+        title={categorySeo.title}
+        description={categorySeo.description}
+        path={shopPath}
+        keywords={categorySeo.keywords}
+        image={heroImage}
+      />
       <StoreHeader />
 
       <section className="category-shop__hero store-container">
-        <div className="category-shop__hero-copy">
-          <p className="category-shop__eyebrow">Antique collection</p>
-          <h1>{category.name}</h1>
-          <p>
-            {category.description ||
-              `Hand-finished antique pieces from the ${category.name} edit — crafted to complement every version of you.`}
-          </p>
-        </div>
         <figure className="category-shop__hero-media">
-          <img src={heroImage} alt="" aria-hidden="true" />
+          <img
+            src={heroImage}
+            alt={`${category.name} fashion jewellery collection — Nandys Aura Chennai`}
+          />
         </figure>
+        <div className="category-shop__hero-intro">
+          <Breadcrumbs
+            items={[
+              { name: 'Home', path: '/' },
+              { name: 'Collections', path: '/collections' },
+              { name: category.name, path: shopPath },
+            ]}
+          />
+          <p className="category-shop__eyebrow">Fashion jewellery</p>
+          <h1>{categorySeo.h1 || category.name}</h1>
+          <p className="category-shop__hero-lead">{categorySeo.intro}</p>
+        </div>
       </section>
 
       <section className="category-shop__board store-container">
@@ -427,16 +530,48 @@ const CategoryShop = () => {
               <SlidersHorizontal size={16} />
               Refine
             </button>
-            <label className="category-shop__sort">
+            <div className="category-shop__sort" ref={sortMenuRef}>
               <span>Sort</span>
-              <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <button
+                type="button"
+                className={`category-shop__sort-trigger${sortOpen ? ' is-open' : ''}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setSortOpen((open) => !open);
+                }}
+                aria-haspopup="listbox"
+                aria-expanded={sortOpen}
+                aria-label={`Sort products: ${sortLabel}`}
+              >
+                {sortLabel}
+                <ChevronDown size={15} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+              {sortOpen && (
+                <ul
+                  className="category-shop__sort-menu"
+                  role="listbox"
+                  aria-label="Sort products"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  {SORT_OPTIONS.map((option) => (
+                    <li key={option.value} role="option" aria-selected={sort === option.value}>
+                      <button
+                        type="button"
+                        className={`category-shop__sort-option${
+                          sort === option.value ? ' is-active' : ''
+                        }`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          applySort(option.value);
+                        }}
+                      >
+                        {option.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
         </div>
 
@@ -464,7 +599,8 @@ const CategoryShop = () => {
                           <Link to={productPath(product)}>
                             <img
                               src={product.images?.[0] || jewellery.img01}
-                              alt={product.title}
+                              alt={`${product.title} — ${category.name} fashion jewellery`}
+                              loading="lazy"
                             />
                           </Link>
                           {(product.specs?.offerTag || product.isFeatured || product.onSale) && (
@@ -483,13 +619,20 @@ const CategoryShop = () => {
                             }
                             aria-pressed={isWishlisted(product.id)}
                             onClick={() =>
-                              toggleWishlist({
-                                name: product.title,
-                                title: product.title,
-                                slug: product.id,
-                                image: product.images?.[0],
-                                price: product.price,
-                                unitPrice: product.unitPrice,
+                              toggleWishlistSecure({
+                                product: {
+                                  name: product.title,
+                                  title: product.title,
+                                  slug: product.id,
+                                  image: product.images?.[0],
+                                  price: product.price,
+                                  unitPrice: product.unitPrice,
+                                },
+                                productId: product.id,
+                                isWishlisted,
+                                toggleWishlist,
+                                navigate,
+                                returnTo: categoryPath(category) || `/shop/${categorySlug}`,
                               })
                             }
                           >

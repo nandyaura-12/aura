@@ -52,6 +52,10 @@
 }
 
 @media (max-width: 768px) {
+  .app-container {
+    overflow-x: hidden;
+  }
+
   .admin-sidebar-backdrop {
     display: block;
     position: fixed;
@@ -70,15 +74,18 @@
     margin-left: 0 !important;
     width: 100%;
     max-width: 100%;
+    min-width: 0;
   }
 
   .page-wrapper {
     padding: 1rem 0.85rem 1.5rem;
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
   }
 }
 
 @media (max-width: 480px) {
   .page-wrapper {
     padding: 0.85rem 0.7rem 1.35rem;
+    padding-bottom: calc(1.35rem + env(safe-area-inset-bottom, 0px));
   }
 }

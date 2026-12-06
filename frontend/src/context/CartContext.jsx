@@ -16,6 +16,7 @@ import {
 } from '../services/api';
 import { getShippingSettings, STORE_SETTINGS_CHANGED } from '../data/storeSettings';
 import { quoteLocalShipping } from '../lib/shippingQuote';
+import { getStoredUser } from '../data/userAuth';
 
 const STORAGE_KEY = 'aura-checkout-v4';
 const PENDING_CASHFREE_KEY = 'aura-cashfree-pending';
@@ -339,6 +340,12 @@ export const CartProvider = ({ children }) => {
     const totalAmount = roundMoney(totals.reduce((sum, group) => sum + group.total, 0));
     const customerName = `${address.firstName} ${address.lastName}`.trim();
     const customerPhone = state.contact.phone || address.phone || '';
+    const sessionUser = getStoredUser();
+    const customerEmail = String(
+      sessionUser?.email || state.contact.email || ''
+    )
+      .trim()
+      .toLowerCase();
 
     const destinationPincode = String(address.zip || '').replace(/\D/g, '');
     const shippingAmount = roundMoney(
@@ -350,7 +357,7 @@ export const CartProvider = ({ children }) => {
       totalAmount,
       payload: {
         customerName,
-        customerEmail: state.contact.email,
+        customerEmail,
         customerPhone,
         shippingAddress: addressSummary(address),
         paymentMethod: 'cashfree',

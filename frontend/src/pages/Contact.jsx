@@ -1,21 +1,45 @@
 import React, { useEffect, useState } from 'react';
-import { Instagram, Facebook, Linkedin, ChevronDown } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  Instagram,
+  Facebook,
+  Linkedin,
+  ChevronDown,
+  Mail,
+  Phone,
+  MapPin,
+  MessageCircle,
+} from 'lucide-react';
+import { toast } from '../lib/toast';
 import StoreHeader from '../components/store/StoreHeader';
 import StoreFooter from '../components/store/StoreFooter';
+import Seo from '../components/seo/Seo';
+import JsonLd from '../components/seo/JsonLd';
+import Breadcrumbs from '../components/seo/Breadcrumbs';
 import {
   getStoreSettings,
   phoneTelHref,
   STORE_SETTINGS_CHANGED,
   whatsappHref,
 } from '../data/storeSettings';
+import {
+  PAGE_SEO,
+  FAQS,
+  faqJsonLd,
+  localBusinessJsonLd,
+} from '../data/seoConfig';
+import { categoryPath } from '../data/shopCategories';
 import '../styles/pages/storefront.css';
 import '../styles/pages/Contact.css';
 
+const CONTACT_INBOX = 'nandys.aura@gmail.com';
+
 const SUBJECTS = [
-  'Antique piece enquiry',
-  'Bridal / temple set styling',
+  'Showroom visit / Chennai store enquiry',
+  'Fashion jewellery enquiry',
   'Order support',
-  'Finish care & repair',
+  'Finish care',
+  'Wholesale / collaboration',
   'Feedback',
 ];
 
@@ -47,10 +71,29 @@ const PinterestIcon = () => (
   </svg>
 );
 
+const buildMailto = (form) => {
+  const subject = encodeURIComponent(`[Nandys Aura] ${form.subject}`);
+  const body = encodeURIComponent(
+    [
+      `Name: ${form.name.trim()}`,
+      `Email: ${form.email.trim()}`,
+      `Phone: ${form.phone.trim() || '—'}`,
+      `Subject: ${form.subject}`,
+      '',
+      form.message.trim(),
+      '',
+      '—',
+      'Sent from nandysaura.com contact form',
+    ].join('\n')
+  );
+  return `mailto:${CONTACT_INBOX}?subject=${subject}&body=${body}`;
+};
+
 const Contact = () => {
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
   const [settings, setSettings] = useState(() => getStoreSettings());
 
   useEffect(() => {
@@ -63,6 +106,10 @@ const Contact = () => {
     };
   }, []);
 
+  const inbox = CONTACT_INBOX;
+  const displayEmail = settings.contactEmail || CONTACT_INBOX;
+  const seo = PAGE_SEO.contact;
+
   const update = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }));
     setErrors((current) => ({ ...current, [field]: '' }));
@@ -70,22 +117,54 @@ const Contact = () => {
 
   const validate = () => {
     const next = {};
-    if (!form.name.trim()) next.name = 'Please enter your name.';
+    if (!form.name.trim()) next.name = 'Please enter your full name.';
     if (!form.email.trim()) next.email = 'Please enter your email.';
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       next.email = 'Enter a valid email address.';
     }
     if (!form.subject) next.subject = 'Please choose a subject.';
-    if (!form.message.trim()) next.message = 'Please write a message.';
+    if (!form.message.trim() || form.message.trim().length < 10) {
+      next.message = 'Please share a short message (at least 10 characters).';
+    }
     return next;
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const next = validate();
     setErrors(next);
     if (Object.keys(next).length) return;
-    setSent(true);
+
+    setSending(true);
+    try {
+      const response = await fetch(`https://formsubmit.co/ajax/${CONTACT_INBOX}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim() || 'Not provided',
+          subject: form.subject,
+          message: form.message.trim(),
+          _subject: `[Nandys Aura] ${form.subject}`,
+          _template: 'table',
+          _captcha: 'false',
+        }),
+      });
+
+      if (!response.ok) throw new Error('Form service unavailable');
+      setSent(true);
+      toast.success('Message sent. We will reply shortly.');
+    } catch {
+      window.location.href = buildMailto(form);
+      setSent(true);
+      toast.info('Opening your email app to send to Nandys Aura.');
+    } finally {
+      setSending(false);
+    }
   };
 
   const reset = () => {
@@ -96,62 +175,149 @@ const Contact = () => {
 
   return (
     <div className="storefront contact-page">
+      <Seo
+        title={seo.title}
+        description={seo.description}
+        path={seo.path}
+        keywords={seo.keywords}
+      />
+      <JsonLd
+        id="contact-local"
+        data={[localBusinessJsonLd(settings), faqJsonLd(FAQS)]}
+      />
       <StoreHeader />
 
       <main className="contact-main">
         <div className="store-container">
           <header className="contact-hero">
+            <Breadcrumbs
+              items={[
+                { name: 'Home', path: '/' },
+                { name: 'Contact / Showroom', path: '/contact' },
+              ]}
+            />
+            <p className="contact-eyebrow">Jewellery shop in Chennai</p>
             <h1 className="contact-title">
-              Contact <em>Us</em>
+              Contact &amp; <em>Showroom</em>
             </h1>
             <p className="contact-lead">
-              We&apos;re here to help! Whether you have questions, feedback, or need support, our
-              team is ready to assist you.
+              Nandys Aura is a fashion and imitation jewellery store in Chennai, Tamil Nadu.
+              Write to us for showroom visits, styling help, or order support — messages go to{' '}
+              <strong>{inbox}</strong>.
             </p>
           </header>
+
+          <section className="contact-showroom" aria-labelledby="showroom-heading">
+            <h2 id="showroom-heading" className="contact-info-title">
+              Fashion jewellery store in <em>Chennai</em>
+            </h2>
+            <p className="contact-info-copy">
+              Visit our physical showroom in Chennai to see imitation fashion jewellery in person —
+              necklaces, earrings, rings, bangles and everyday pieces. Online shoppers across India
+              can also browse{' '}
+              <Link to="/collections">collections</Link>,{' '}
+              <Link to={categoryPath('earrings')}>earrings</Link>, and{' '}
+              <Link to="/bestsellers">best sellers</Link>.
+            </p>
+            <p className="contact-info-copy">
+              For the latest showroom directions and visit timing, please call or email us using the
+              details below. We publish only verified contact details on this page.
+            </p>
+          </section>
 
           <section className="contact-card" aria-labelledby="contact-heading">
             <div className="contact-info">
               <h2 id="contact-heading" className="contact-info-title">
                 Get in <em>touch</em>
               </h2>
+              <p className="contact-info-copy">
+                Share a few details and we will guide you on pieces, showroom visits, shipping, or
+                aftercare.
+              </p>
 
-              <div className="contact-detail">
-                <span>Email:</span>
-                <a href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a>
-              </div>
-
-              <div className="contact-detail">
-                <span>Phone:</span>
-                <a href={phoneTelHref(settings.contactPhone)}>{settings.contactPhone}</a>
-              </div>
-
-              {settings.contactWhatsapp && (
-                <div className="contact-detail">
-                  <span>WhatsApp:</span>
-                  <a href={whatsappHref(settings.contactWhatsapp)} target="_blank" rel="noreferrer">
-                    {settings.contactWhatsapp}
-                  </a>
-                </div>
-              )}
-
-              {settings.contactAddress && (
-                <div className="contact-detail">
-                  <span>Address:</span>
-                  <span>{settings.contactAddress}</span>
-                </div>
-              )}
+              <ul className="contact-channels">
+                <li>
+                  <span className="contact-channel-icon" aria-hidden="true">
+                    <Mail size={18} strokeWidth={1.6} />
+                  </span>
+                  <div>
+                    <strong>Email</strong>
+                    <a href={`mailto:${inbox}`}>{inbox}</a>
+                    {displayEmail !== inbox && (
+                      <a href={`mailto:${displayEmail}`} className="contact-channel-alt">
+                        {displayEmail}
+                      </a>
+                    )}
+                  </div>
+                </li>
+                <li>
+                  <span className="contact-channel-icon" aria-hidden="true">
+                    <Phone size={18} strokeWidth={1.6} />
+                  </span>
+                  <div>
+                    <strong>Phone</strong>
+                    <a href={phoneTelHref(settings.contactPhone)}>{settings.contactPhone}</a>
+                  </div>
+                </li>
+                {settings.contactWhatsapp &&
+                  !String(settings.contactWhatsapp).includes('98765 43210') && (
+                  <li>
+                    <span className="contact-channel-icon" aria-hidden="true">
+                      <MessageCircle size={18} strokeWidth={1.6} />
+                    </span>
+                    <div>
+                      <strong>WhatsApp</strong>
+                      <a
+                        href={whatsappHref(settings.contactWhatsapp)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {settings.contactWhatsapp}
+                      </a>
+                    </div>
+                  </li>
+                )}
+                <li>
+                  <span className="contact-channel-icon" aria-hidden="true">
+                    <MapPin size={18} strokeWidth={1.6} />
+                  </span>
+                  <div>
+                    <strong>Showroom</strong>
+                    <span>
+                      {settings.contactAddress &&
+                      settings.contactAddress !== 'Chennai, Tamil Nadu'
+                        ? settings.contactAddress
+                        : 'Chennai, Tamil Nadu — contact us for showroom directions'}
+                    </span>
+                  </div>
+                </li>
+              </ul>
 
               <div className="contact-social">
                 <span>Follow Us</span>
                 <div className="contact-social-row">
-                  <a href={settings.socialInstagram || '#'} target="_blank" rel="noreferrer" aria-label="Instagram">
+                  <a
+                    href={settings.socialInstagram || '#'}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Instagram"
+                  >
                     <Instagram size={16} strokeWidth={1.6} />
                   </a>
-                  <a href={settings.socialFacebook || '#'} target="_blank" rel="noreferrer" aria-label="Facebook">
+                  <a
+                    href={settings.socialFacebook || '#'}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Facebook"
+                  >
                     <Facebook size={16} strokeWidth={1.6} />
                   </a>
-                  <a href={settings.socialLinkedin || '#'} target="_blank" rel="noreferrer" aria-label="LinkedIn">
+                  <a
+                    href={settings.socialLinkedin || '#'}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="LinkedIn"
+                  >
                     <Linkedin size={16} strokeWidth={1.6} />
                   </a>
                   <a href="https://pinterest.com" target="_blank" rel="noreferrer" aria-label="Pinterest">
@@ -163,12 +329,16 @@ const Contact = () => {
 
             {sent ? (
               <div className="contact-success" role="status">
-                <h3>Message sent</h3>
+                <span className="contact-success-icon" aria-hidden="true">
+                  <Mail size={28} strokeWidth={1.5} />
+                </span>
+                <h3>Thank you for writing in</h3>
                 <p>
-                  Thank you, {form.name.trim().split(' ')[0]}. We&apos;ll reply to {form.email.trim()} shortly.
+                  {form.name.trim().split(' ')[0] || 'Dear guest'}, your note is on its way to{' '}
+                  <strong>{inbox}</strong>. Our team typically replies within 1–2 business days.
                 </p>
                 <button type="button" className="contact-submit" onClick={reset}>
-                  SEND ANOTHER
+                  SEND ANOTHER MESSAGE
                 </button>
               </div>
             ) : (
@@ -180,7 +350,7 @@ const Contact = () => {
                       type="text"
                       name="name"
                       autoComplete="name"
-                      placeholder="Your name"
+                      placeholder="Your full name"
                       value={form.name}
                       onChange={update('name')}
                       aria-invalid={Boolean(errors.name)}
@@ -194,7 +364,7 @@ const Contact = () => {
                       type="email"
                       name="email"
                       autoComplete="email"
-                      placeholder="Your email address"
+                      placeholder="you@example.com"
                       value={form.email}
                       onChange={update('email')}
                       aria-invalid={Boolean(errors.email)}
@@ -210,7 +380,7 @@ const Contact = () => {
                       type="tel"
                       name="phone"
                       autoComplete="tel"
-                      placeholder="+91 44 4850 0000"
+                      placeholder="+91"
                       value={form.phone}
                       onChange={update('phone')}
                     />
@@ -244,7 +414,7 @@ const Contact = () => {
                   <textarea
                     name="message"
                     rows={6}
-                    placeholder="Write something..."
+                    placeholder="Tell us about the piece, showroom visit, or how we can help…"
                     value={form.message}
                     onChange={update('message')}
                     aria-invalid={Boolean(errors.message)}
@@ -252,11 +422,30 @@ const Contact = () => {
                   {errors.message && <small>{errors.message}</small>}
                 </label>
 
-                <button type="submit" className="contact-submit">
-                  SEND MESSAGE
+                <p className="contact-form-note">
+                  By sending, your message is delivered to <strong>{inbox}</strong>. We never share
+                  your details.
+                </p>
+
+                <button type="submit" className="contact-submit" disabled={sending}>
+                  {sending ? 'SENDING…' : 'SEND MESSAGE'}
                 </button>
               </form>
             )}
+          </section>
+
+          <section className="contact-faq" aria-labelledby="faq-heading">
+            <h2 id="faq-heading" className="contact-info-title">
+              Frequently asked <em>questions</em>
+            </h2>
+            <div className="contact-faq-list">
+              {FAQS.map((item) => (
+                <details key={item.question} className="contact-faq-item">
+                  <summary>{item.question}</summary>
+                  <p>{item.answer}</p>
+                </details>
+              ))}
+            </div>
           </section>
         </div>
       </main>

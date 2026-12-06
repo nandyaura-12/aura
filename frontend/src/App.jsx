@@ -4,6 +4,7 @@ import Sidebar from './components/Sidebar';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import Collections from './pages/Collections';
+import BestSellers from './pages/BestSellers';
 import ProductDetail from './pages/ProductDetail';
 import CategoryShop from './pages/CategoryShop';
 import About from './pages/About';
@@ -22,18 +23,32 @@ import Categories from './pages/Categories';
 import Orders from './pages/Orders';
 import Customers from './pages/Customers';
 import Offers from './pages/Offers';
+import Reviews from './pages/Reviews';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import AdminLogin from './pages/AdminLogin';
 import UserLogin from './pages/UserLogin';
 import Account from './pages/Account';
+import RequireStoreUser from './components/store/RequireStoreUser';
 import Wishlist from './pages/Wishlist';
 import FestivalOfferPopup from './components/store/FestivalOfferPopup';
+import NotFound from './pages/NotFound';
+import Seo from './components/seo/Seo';
 import { isAdminLoggedIn } from './data/adminAuth';
 import 'sweetalert2/dist/sweetalert2.min.css';
 import './styles/pages/AdminLayout.css';
 import './styles/components/AdminShared.css';
 import './styles/components/Toast.css';
+
+/** Block indexing of private / transactional routes. */
+function NoIndex({ title, path, children }) {
+  return (
+    <>
+      <Seo title={title} description="Private Nandys Aura page." path={path} noindex nofollow />
+      {children}
+    </>
+  );
+}
 
 function AdminLayout() {
   const location = useLocation();
@@ -141,6 +156,7 @@ function AdminLayout() {
             <Route path="categories" element={<Categories />} />
             <Route path="orders" element={<Orders />} />
             <Route path="customers" element={<Customers />} />
+            <Route path="reviews" element={<Reviews />} />
             <Route path="offers" element={<Offers />} />
             <Route path="reports" element={<Reports />} />
             <Route path="settings" element={<Settings />} />
@@ -186,21 +202,107 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/collections" element={<Collections />} />
+          <Route path="/bestsellers" element={<BestSellers />} />
           <Route path="/product/:slug" element={<ProductDetail />} />
           <Route path="/shop/:categorySlug" element={<CategoryShop />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/returns-policy" element={<ReturnsPolicy />} />
-          <Route path="/cart" element={<Cart />} />
-          <Route path="/login" element={<UserLogin />} />
-          <Route path="/account" element={<Account />} />
-          <Route path="/wishlist" element={<Wishlist />} />
-          <Route path="/checkout/shipping" element={<Shipping />} />
-          <Route path="/checkout/payment" element={<Payment />} />
-          <Route path="/checkout/payment-return" element={<PaymentReturn />} />
-          <Route path="/checkout/confirmation" element={<OrderConfirmed />} />
-          <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin/*" element={<AdminLayout />} />
+          <Route
+            path="/cart"
+            element={
+              <NoIndex title="Cart" path="/cart">
+                <Cart />
+              </NoIndex>
+            }
+          />
+          <Route
+            path="/login"
+            element={
+              <NoIndex title="Sign in" path="/login">
+                <UserLogin />
+              </NoIndex>
+            }
+          />
+          <Route
+            path="/account"
+            element={
+              <NoIndex title="Account" path="/account">
+                <Account />
+              </NoIndex>
+            }
+          />
+          <Route
+            path="/wishlist"
+            element={
+              <NoIndex title="Wishlist" path="/wishlist">
+                <Wishlist />
+              </NoIndex>
+            }
+          />
+          <Route
+            path="/checkout/shipping"
+            element={
+              <NoIndex title="Checkout shipping" path="/checkout/shipping">
+                <RequireStoreUser>
+                  <Shipping />
+                </RequireStoreUser>
+              </NoIndex>
+            }
+          />
+          <Route
+            path="/checkout/payment"
+            element={
+              <NoIndex title="Checkout payment" path="/checkout/payment">
+                <RequireStoreUser>
+                  <Payment />
+                </RequireStoreUser>
+              </NoIndex>
+            }
+          />
+          <Route
+            path="/checkout/payment-return"
+            element={
+              <NoIndex title="Payment return" path="/checkout/payment-return">
+                <PaymentReturn />
+              </NoIndex>
+            }
+          />
+          <Route
+            path="/checkout/confirmation"
+            element={
+              <NoIndex title="Order confirmation" path="/checkout/confirmation">
+                <RequireStoreUser>
+                  <OrderConfirmed />
+                </RequireStoreUser>
+              </NoIndex>
+            }
+          />
+          <Route
+            path="/account/orders"
+            element={
+              <NoIndex title="Orders" path="/account/orders">
+                <Account />
+              </NoIndex>
+            }
+          />
+          <Route
+            path="/admin/login"
+            element={
+              <NoIndex title="Admin login" path="/admin/login">
+                <AdminLogin />
+              </NoIndex>
+            }
+          />
+          <Route
+            path="/admin/*"
+            element={
+              <NoIndex title="Admin" path="/admin">
+                <AdminLayout />
+              </NoIndex>
+            }
+          />
+          <Route path="*" element={<NotFound />} />
         </Routes>
        </WishlistProvider>
       </CartProvider>

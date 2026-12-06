@@ -23,14 +23,18 @@ const StoreFooter = () => {
       <div className="store-container footer-grid">
         <div className="footer-brand">
           <div className="footer-logo">
-            <img src={brandLogo} alt="Nandys Aura — Made to complement every version of you" className="footer-logo-img" />
+            <img
+              src={brandLogo}
+              alt="Nandys Aura — fashion jewellery in Chennai"
+              className="footer-logo-img"
+            />
           </div>
 
           <div className="footer-newsletter">
             <span>Join the newsletter</span>
             <form className="newsletter-form" onSubmit={(e) => e.preventDefault()}>
               <input type="email" placeholder="Email Address" required />
-              <button type="submit">Shop Now!</button>
+              <button type="submit">Subscribe</button>
             </form>
           </div>
         </div>
@@ -38,17 +42,20 @@ const StoreFooter = () => {
         <div className="footer-col">
           <h4>Quick Links</h4>
           <Link to="/about">About Us</Link>
-          <Link to="/contact">Contact Us</Link>
+          <Link to="/contact">Contact / Showroom Chennai</Link>
+          <Link to="/bestsellers">Best Sellers</Link>
           <Link to="/returns-policy">Terms &amp; Conditions</Link>
-          <a href="#">FAQ&apos;s</a>
+          <Link to="/contact#faq-heading">FAQs</Link>
         </div>
 
         <div className="footer-col">
           <h4>Shop</h4>
-          <Link to={categoryPath('bangles')}>Bangles</Link>
-          <Link to={categoryPath('earrings')}>Earrings</Link>
-          <Link to={categoryPath('necklace-sets')}>Necklace Sets</Link>
-          <Link to={categoryPath('pendant-sets')}>Pendant Sets</Link>
+          <Link to={categoryPath('earrings')}>Fashion Earrings</Link>
+          <Link to={categoryPath('necklace-sets')}>Fashion Necklaces</Link>
+          <Link to={categoryPath('rings')}>Fashion Rings</Link>
+          <Link to={categoryPath('bangles')}>Bracelets &amp; Bangles</Link>
+          <Link to={categoryPath('everyday-essentials')}>Minimal Jewellery</Link>
+          <Link to="/collections">All Collections</Link>
         </div>
 
         <div className="footer-social">
@@ -68,7 +75,7 @@ const StoreFooter = () => {
       </div>
 
       <div className="footer-bottom store-container">
-        <p>Copyright © 2026 Nandys Aura. All Rights Reserved.</p>
+        <p>Copyright © 2026 Nandys Aura. Fashion &amp; imitation jewellery · Chennai, Tamil Nadu.</p>
         <div>
           <Link to="/returns-policy">Terms &amp; Conditions</Link>
           <Link to="/returns-policy">Privacy Policy</Link>

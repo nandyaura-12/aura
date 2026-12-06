@@ -1,20 +1,22 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LogOut, Package, ShoppingBag, IndianRupee, CalendarDays } from 'lucide-react';
 import { toast } from '../lib/toast';
 import StoreHeader from '../components/store/StoreHeader';
 import StoreFooter from '../components/store/StoreFooter';
-import { fetchMyOrders } from '../services/api';
+import { fetchMyOrders, fetchReviewEligibilityApi } from '../services/api';
 import { getStoredUser, clearUser } from '../data/userAuth';
-import { formatInr } from '../data/catalog';
+import { formatInr, productPath } from '../data/catalog';
 import '../styles/pages/storefront.css';
 import '../styles/pages/UserAuth.css';
+import '../styles/components/ProductReviews.css';
 
 const Account = () => {
   const navigate = useNavigate();
   const [user] = useState(() => getStoredUser());
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [reviewFlags, setReviewFlags] = useState({});
 
   useEffect(() => {
     if (!user) {
@@ -36,6 +38,38 @@ const Account = () => {
       cancelled = true;
     };
   }, [user, navigate]);
+
+  const deliveredProductIds = useMemo(() => {
+    const ids = new Set();
+    orders.forEach((order) => {
+      if (order.orderStatus !== 'Delivered') return;
+      (order.items || []).forEach((item) => {
+        if (item.productId) ids.add(String(item.productId));
+      });
+    });
+    return [...ids];
+  }, [orders]);
+
+  useEffect(() => {
+    if (!user?.email || deliveredProductIds.length === 0) {
+      setReviewFlags({});
+      return undefined;
+    }
+    let cancelled = false;
+    Promise.all(
+      deliveredProductIds.map((productId) =>
+        fetchReviewEligibilityApi(user.email, productId)
+          .then((res) => [productId, res.data || {}])
+          .catch(() => [productId, { eligible: false }])
+      )
+    ).then((entries) => {
+      if (cancelled) return;
+      setReviewFlags(Object.fromEntries(entries));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.email, deliveredProductIds]);
 
   if (!user) return null;
 
@@ -90,16 +124,18 @@ const Account = () => {
             </div>
           </div>
 
-          <h2 className="account-section-title">Buying History</h2>
+          <h2 id="orders" className="account-section-title">
+            My Orders
+          </h2>
 
           {loading ? (
             <p className="account-empty">Loading your orders…</p>
           ) : orders.length === 0 ? (
             <div className="account-empty">
               <Package size={30} />
-              <p>No purchases yet with {user.email}.</p>
+              <p>No orders yet.</p>
               <p className="account-empty-sub">
-                Buy a piece using this same email at checkout — it will appear here automatically.
+                After you place an order while signed in, it will show up here — like Amazon My Orders.
               </p>
               <Link to="/collections" className="account-shop-btn">
                 Shop Antique Collections
@@ -132,18 +168,46 @@ const Account = () => {
                   </header>
 
                   <div className="account-order-items">
-                    {(order.items || []).map((item, idx) => (
-                      <div key={idx} className="account-order-item">
-                        {item.image && <img src={item.image} alt={item.productName} />}
-                        <div>
-                          <strong>{item.productName}</strong>
-                          <span>
-                            Qty {item.quantity} × {formatInr(item.price)}
-                          </span>
+                    {(order.items || []).map((item, idx) => {
+                      const productKey = String(item.productId || '');
+                      const flag = reviewFlags[productKey];
+                      const canReview =
+                        order.orderStatus === 'Delivered' && flag?.eligible && productKey;
+                      const already =
+                        order.orderStatus === 'Delivered' && flag?.alreadyReviewed;
+
+                      return (
+                        <div key={idx} className="account-order-item">
+                          {item.image && <img src={item.image} alt={item.productName} />}
+                          <div>
+                            <strong>{item.productName}</strong>
+                            <span>
+                              Qty {item.quantity} × {formatInr(item.price)}
+                            </span>
+                            {canReview && (
+                              <Link
+                                className="account-review-btn"
+                                to={`${productPath({ slug: productKey, id: productKey })}#reviews`}
+                              >
+                                Write a review
+                              </Link>
+                            )}
+                            {already && (
+                              <span className="account-review-done">Review submitted</span>
+                            )}
+                            {order.orderStatus === 'Delivered' &&
+                              flag &&
+                              !flag.eligible &&
+                              !flag.alreadyReviewed && (
+                                <span className="account-review-done">
+                                  {flag.reason || 'Review unavailable'}
+                                </span>
+                              )}
+                          </div>
+                          <strong>{formatInr(item.price * item.quantity)}</strong>
                         </div>
-                        <strong>{formatInr(item.price * item.quantity)}</strong>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   <footer>

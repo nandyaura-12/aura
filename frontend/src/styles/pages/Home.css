@@ -1,10 +1,10 @@
 /* Home page */
-/* Hero */
+/* Hero — any swapped image stays cover + centered on all breakpoints */
 .hero {
   position: relative;
   width: 100%;
-  height: min(62vh, 560px);
-  min-height: 420px;
+  height: min(68vh, 620px);
+  min-height: 460px;
   overflow: hidden;
   background: #1a1612;
 }
@@ -31,8 +31,8 @@
 }
 
 .storefront .hero-thumbs img {
-  width: 84px;
-  height: 104px;
+  width: 96px;
+  height: 118px;
 }
 
 .hero-bg {
@@ -41,31 +41,42 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 55% 20%;
+  object-position: 52% 42%;
+  transition: opacity 0.35s ease;
 }
 
 .hero-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(12, 10, 8, 0.18) 0%,
-    rgba(12, 10, 8, 0.05) 28%,
-    transparent 52%
-  );
+  /* Soft left veil for text only — jewellery stays bright & clear */
+  background:
+    linear-gradient(
+      90deg,
+      rgba(12, 10, 8, 0.42) 0%,
+      rgba(12, 10, 8, 0.16) 22%,
+      rgba(12, 10, 8, 0.04) 38%,
+      transparent 52%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(12, 10, 8, 0.08) 0%,
+      transparent 28%,
+      transparent 72%,
+      rgba(12, 10, 8, 0.18) 100%
+    );
   pointer-events: none;
 }
 
 .hero-content {
   position: absolute;
   z-index: 2;
-  left: 8.5%;
-  top: 58%;
-  transform: translateY(-42%);
+  left: 6.5%;
+  top: 52%;
+  transform: translateY(-46%);
   margin: 0;
   padding: 0;
   width: max-content;
-  max-width: none;
+  max-width: min(420px, 38%);
   color: #ffffff;
   text-align: left;
 }
@@ -147,21 +158,47 @@
 
 .hero-thumbs {
   position: absolute;
-  right: 3.5%;
-  bottom: 4.5%;
+  right: 3%;
+  bottom: 4%;
   z-index: 2;
   display: flex;
   flex-direction: row;
-  gap: 0.9rem;
+  align-items: flex-end;
+  gap: 0.85rem;
 }
 
-.hero-thumbs img {
-  width: 104px;
-  height: 128px;
+.hero-thumb-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 14px;
+  line-height: 0;
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.hero-thumb-btn:hover,
+.hero-thumb-btn:focus-visible {
+  transform: translateY(-4px) scale(1.04);
+  outline: none;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.hero-thumb-btn:focus-visible {
+  box-shadow: 0 0 0 2px #fff, 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.hero-thumbs img,
+.hero-thumb-btn img {
+  width: 112px;
+  height: 138px;
   object-fit: cover;
-  border-radius: 16px;
-  border: 1.5px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  object-position: center center;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+  display: block;
 }
 
 /* Category */
@@ -341,11 +378,13 @@
 
 .product-card img,
 .curated-card img {
+  display: block;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1 / 1;
   object-fit: cover;
-  object-position: center;
+  object-position: center center;
   border-radius: var(--radius-lg);
+  background: #ebe6dc;
 }
 
 .product-card:first-child img {
@@ -717,6 +756,33 @@
 }
 
 @media (max-width: 1024px) {
+  .hero {
+    height: min(62vh, 560px);
+    min-height: 420px;
+  }
+
+  .hero-content {
+    left: 4.5%;
+    max-width: min(380px, 42%);
+    width: auto;
+  }
+
+  .hero-copy span {
+    white-space: normal;
+  }
+
+  .hero-thumbs {
+    right: 2.25%;
+    bottom: 3.25%;
+  }
+
+  .hero-thumbs img,
+  .hero-thumb-btn img,
+  .storefront .hero-thumbs img {
+    width: 96px;
+    height: 118px;
+  }
+
   .category-grid,
   .product-row,
   .stagger-grid,
@@ -766,10 +832,14 @@
 
   .category-grid,
   .product-row,
-  .stagger-grid,
   .curated-grid,
+  .trust-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+
+  .stagger-grid,
   .testimonial-grid,
-  .trust-grid,
   .masonry-grid,
   .grace-grid,
   .collections-mosaic { grid-template-columns: 1fr; }
@@ -793,33 +863,83 @@
   .curated-card.h-3 { margin-top: 0; }
 
   .hero {
-    height: min(68vh, 520px);
-    min-height: 400px;
+    height: auto;
+    min-height: 420px;
+    aspect-ratio: 3 / 4;
+    max-height: min(78vh, 640px);
   }
-  .hero-bg { object-position: 58% 28%; }
+
+  .hero-bg {
+    /* Same filled look as desktop — jewellery framed via per-slide focus */
+    object-fit: cover;
+    background: #1a1612;
+  }
+
+  .hero-overlay {
+    /* Top band for headline only; jewellery mid/lower stays clear */
+    background:
+      linear-gradient(
+        180deg,
+        rgba(12, 10, 8, 0.55) 0%,
+        rgba(12, 10, 8, 0.28) 18%,
+        rgba(12, 10, 8, 0.06) 34%,
+        transparent 48%,
+        rgba(12, 10, 8, 0.16) 100%
+      );
+  }
+
   .hero-content {
-    left: 1.15rem;
-    right: 1.15rem;
-    top: auto;
-    bottom: 1.5rem;
+    left: 1.1rem;
+    right: 1.1rem;
+    top: 1rem;
+    bottom: auto;
     transform: none;
     width: auto;
-    max-width: calc(100% - 2.3rem);
+    max-width: calc(100% - 2.2rem);
   }
+
   .hero-content h1 {
-    margin-bottom: 0.85rem;
+    margin-bottom: 0.5rem;
   }
+
   .hero-content h1 span {
-    font-size: clamp(1.75rem, 8vw, 2.15rem);
+    font-size: clamp(1.55rem, 7vw, 1.95rem);
   }
+
   .hero-content h1 em {
-    font-size: clamp(2.15rem, 10vw, 2.85rem);
+    font-size: clamp(1.9rem, 9vw, 2.55rem);
   }
+
   .hero-copy {
-    margin-bottom: 1.15rem;
+    margin-bottom: 0.7rem;
+    font-size: 0.82rem;
+    max-width: 34ch;
   }
-  .hero-copy span { white-space: normal; }
-  .hero-thumbs { display: none; }
+
+  .hero-copy span {
+    white-space: normal;
+  }
+
+  .hero-cta {
+    font-size: 0.88rem;
+  }
+
+  .hero-thumbs {
+    display: flex;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    left: auto;
+    gap: 0.45rem;
+  }
+
+  .hero-thumbs img,
+  .hero-thumb-btn img,
+  .storefront .hero-thumbs img {
+    width: 58px;
+    height: 72px;
+    border-radius: 11px;
+    object-fit: cover;
+  }
 
   .category-card span {
     white-space: normal;
@@ -858,7 +978,8 @@
 
   .product-card img,
   .curated-card img {
-    aspect-ratio: 1 / 1.15;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
     border-radius: 16px;
   }
 

@@ -1,10 +1,11 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import StoreHeader from '../components/store/StoreHeader';
 import StoreFooter from '../components/store/StoreFooter';
 import { addressSummary, formatMoney } from '../data/checkout';
 import { useCart } from '../context/CartContext';
+import { showOrderSuccessPopup } from '../lib/requireStoreLogin';
 import '../styles/pages/storefront.css';
 import '../styles/pages/Checkout.css';
 
@@ -16,7 +17,24 @@ const methodLabel = {
 };
 
 const OrderConfirmed = () => {
+  const navigate = useNavigate();
   const { order } = useCart();
+  const popupShown = useRef(false);
+
+  useEffect(() => {
+    if (!order || popupShown.current) return undefined;
+    popupShown.current = true;
+    let cancelled = false;
+
+    showOrderSuccessPopup({ orderId: order.id }).then((result) => {
+      if (cancelled) return;
+      if (result.viewOrders) navigate('/account/orders', { replace: true });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [order, navigate]);
 
   return (
     <div className="storefront co-page">
@@ -46,9 +64,7 @@ const OrderConfirmed = () => {
                     <img src={item.image} alt="" />
                     <span>
                       {item.title}
-                      <small>
-                        Qty {item.qty}
-                      </small>
+                      <small>Qty {item.qty}</small>
                     </span>
                     <strong>{formatMoney(item.unitPrice * item.qty, item.currency)}</strong>
                   </li>
@@ -70,9 +86,14 @@ const OrderConfirmed = () => {
                   </dd>
                 </div>
               </dl>
-              <Link to="/collections" className="co-cta">
-                Continue Shopping
-              </Link>
+              <div className="co-confirm-actions">
+                <Link to="/account/orders" className="co-cta">
+                  View My Orders
+                </Link>
+                <Link to="/collections" className="co-text-btn">
+                  Continue Shopping
+                </Link>
+              </div>
             </section>
           )}
         </div>
