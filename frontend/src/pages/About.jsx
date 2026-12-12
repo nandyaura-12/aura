@@ -7,7 +7,6 @@ import Seo from '../components/seo/Seo';
 import JsonLd from '../components/seo/JsonLd';
 import Breadcrumbs from '../components/seo/Breadcrumbs';
 import { PAGE_SEO, FAQS, faqJsonLd, organizationJsonLd } from '../data/seoConfig';
-import { categoryPath } from '../data/shopCategories';
 import ctaBannerBg from '../assets/jewellery/cta-banner-bg.jpg';
 import '../styles/pages/storefront.css';
 import '../styles/pages/About.css';
@@ -62,10 +61,8 @@ const About = () => {
               and loved for years.
             </h2>
             <p className="about-statement-body">
-              Nandys Aura is a fashion / imitation jewellery brand with a physical showroom in
-              Chennai, Tamil Nadu. We create wearable necklaces, earrings, rings and bangles —
-              refined lines and soft finishes made to layer, gift and wear with ease. These are not
-              solid gold, diamond or silver fine jewellery.
+              Fashion jewellery from our Chennai showroom — necklaces, earrings, rings and bangles
+              made to layer and wear every day. Not solid gold, diamond or silver fine jewellery.
             </p>
           </div>
 
@@ -92,18 +89,12 @@ const About = () => {
             <div className="about-story-copy">
               <span className="about-pill">Our Story</span>
               <h2 className="about-section-title">
-                It began with a love for
-                <br />
-                quiet, beautiful pieces.
+                Quiet pieces, made to last.
               </h2>
               <p className="story-para">
-                Nandys Aura began when we looked for jewellery that felt modern yet lasting —
-                clean silhouettes that never shouted, only elevated every look. Friends asked
-                for their own, and a small studio slowly took shape.
-              </p>
-              <p className="story-para">
-                Today our small team still works the same way: fewer pieces, thoughtfully
-                designed and finished by hand so they stay effortless for years to come.
+                We started seeking jewellery that felt modern yet lasting — clean lines, soft
+                finishes. Friends asked for their own, and a small studio took shape. Today we
+                still design fewer pieces, finished by hand.
               </p>
               <span className="story-signature">— Nandys Aura Founder</span>
             </div>
@@ -255,18 +246,14 @@ const About = () => {
         </div>
       </section>
 
-      <section className="about-story-section" aria-labelledby="about-faq-heading">
+      <section className="about-story-section about-faq-section" aria-labelledby="about-faq-heading">
         <div className="store-container">
-          <span className="about-pill">GEO &amp; brand FAQs</span>
-          <h2 id="about-faq-heading" className="about-section-title">
-            Good to know about Nandys Aura
+          <h2 id="about-faq-heading" className="about-section-title center-title">
+            Good to know
           </h2>
-          <p className="story-para" style={{ maxWidth: '52ch', marginBottom: '1.5rem' }}>
-            Clear answers for shoppers looking for a jewellery shop in Chennai or fashion jewellery
-            online. Shop{' '}
-            <Link to={categoryPath('everyday-essentials')}>minimal jewellery</Link>,{' '}
-            <Link to={categoryPath('earrings')}>fashion earrings</Link>, or{' '}
-            <Link to="/contact">contact our Chennai showroom</Link>.
+          <p className="about-faq-intro">
+            Quick answers about our pieces, showroom and orders. Still stuck?{' '}
+            <Link to="/contact">Write to us</Link>.
           </p>
           <div className="contact-faq-list">
             {FAQS.map((item) => (

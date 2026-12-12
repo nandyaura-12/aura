@@ -208,21 +208,18 @@ const Contact = () => {
           </header>
 
           <section className="contact-showroom" aria-labelledby="showroom-heading">
-            <h2 id="showroom-heading" className="contact-info-title">
+            <h2 id="showroom-heading" className="contact-showroom-title">
               Fashion jewellery store in <em>Chennai</em>
             </h2>
-            <p className="contact-info-copy">
-              Visit our physical showroom in Chennai to see imitation fashion jewellery in person —
-              necklaces, earrings, rings, bangles and everyday pieces. Online shoppers across India
-              can also browse{' '}
-              <Link to="/collections">collections</Link>,{' '}
-              <Link to={categoryPath('earrings')}>earrings</Link>, and{' '}
-              <Link to="/bestsellers">best sellers</Link>.
+            <p className="contact-showroom-copy">
+              Visit our Chennai showroom for necklaces, earrings, rings and bangles — or shop online
+              across India.
             </p>
-            <p className="contact-info-copy">
-              For the latest showroom directions and visit timing, please call or email us using the
-              details below. We publish only verified contact details on this page.
-            </p>
+            <nav className="contact-showroom-links" aria-label="Popular pages">
+              <Link to="/collections">Collections</Link>
+              <Link to={categoryPath('earrings')}>Earrings</Link>
+              <Link to="/bestsellers">Best sellers</Link>
+            </nav>
           </section>
 
           <section className="contact-card" aria-labelledby="contact-heading">

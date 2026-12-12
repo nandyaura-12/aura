@@ -52,7 +52,6 @@ const StoreFooter = () => {
           <h4>Shop</h4>
           <Link to={categoryPath('earrings')}>Fashion Earrings</Link>
           <Link to={categoryPath('necklace-sets')}>Fashion Necklaces</Link>
-          <Link to={categoryPath('rings')}>Fashion Rings</Link>
           <Link to={categoryPath('bangles')}>Bracelets &amp; Bangles</Link>
           <Link to={categoryPath('everyday-essentials')}>Minimal Jewellery</Link>
           <Link to="/collections">All Collections</Link>

@@ -59,11 +59,11 @@
 .about-page-sub {
   font-size: 0.95rem;
   color: var(--muted, #66665c);
-  margin-bottom: 3.5rem;
+  margin-bottom: 2.25rem;
 }
 
 .about-hero-statement {
-  margin-bottom: 3.5rem;
+  margin-bottom: 2.5rem;
 }
 
 .about-statement-headline {
@@ -83,10 +83,10 @@
 }
 
 .about-statement-body {
-  font-size: 1.05rem;
-  line-height: 1.65;
+  font-size: 0.98rem;
+  line-height: 1.55;
   color: var(--muted, #5c5c52);
-  max-width: 680px;
+  max-width: 48ch;
   margin: 0 auto;
 }
 
@@ -107,30 +107,59 @@
 
 /* 2. Our Story Section */
 .about-story-section {
-  padding: 5.5rem 0;
+  padding: 4.25rem 0;
   background: var(--cream, #f9f7f2);
+}
+
+.about-faq-section .store-container {
+  max-width: 600px;
+  text-align: center;
+}
+
+.about-faq-section .contact-faq-list {
+  text-align: left;
+}
+
+.about-faq-intro {
+  margin: 0.6rem auto 0;
+  max-width: 40ch;
+  color: #8a877c;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.about-faq-intro a {
+  color: #9a7a35;
+  font-weight: 600;
 }
 
 .about-story-grid {
   display: grid;
-  grid-template-columns: 1fr 1.05fr;
-  gap: 4.5rem;
+  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
+  gap: 2.75rem 3.25rem;
   align-items: center;
+  justify-content: center;
+  max-width: 920px;
+  margin: 0 auto;
 }
 
 .about-story-media {
   width: 100%;
-  aspect-ratio: 4 / 4.2;
-  border-radius: 20px;
+  max-width: 320px;
+  aspect-ratio: 3 / 4;
+  max-height: 420px;
+  border-radius: 16px;
   overflow: hidden;
   background: #eae5dc;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+  justify-self: center;
 }
 
 .about-story-media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
 }
 
 .about-story-copy {
@@ -140,23 +169,23 @@
 }
 
 .about-story-copy .about-section-title {
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.85rem;
 }
 
 .story-para {
-  font-size: 0.98rem;
-  line-height: 1.7;
+  font-size: 0.95rem;
+  line-height: 1.55;
   color: var(--muted, #5c5c52);
-  margin-bottom: 1.2rem;
-  max-width: 480px;
+  margin-bottom: 0.85rem;
+  max-width: 38ch;
 }
 
 .story-signature {
   font-family: var(--font-serif, 'Cormorant Garamond', Georgia, serif);
   font-style: italic;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   color: #8c7336;
-  margin-top: 1rem;
+  margin-top: 0.35rem;
 }
 
 /* 3. Our Craftsmanship Section */
@@ -463,7 +492,23 @@
 @media (max-width: 992px) {
   .about-story-grid {
     grid-template-columns: 1fr;
-    gap: 3rem;
+    gap: 1.75rem;
+    max-width: 520px;
+  }
+
+  .about-story-media {
+    max-width: 260px;
+    max-height: 340px;
+  }
+
+  .about-story-copy {
+    align-items: center;
+    text-align: center;
+  }
+
+  .about-story-copy .story-para {
+    margin-left: auto;
+    margin-right: auto;
   }
 
   .craft-head-row {
