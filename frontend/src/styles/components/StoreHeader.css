@@ -323,11 +323,54 @@
   font-size: 0.82rem;
   letter-spacing: 0.06em;
   font-weight: 600;
-  padding: 0.6rem 1rem;
+  padding: 0.6rem 0;
   line-height: 1.4;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Offer text repeats and scrolls right → left, looping seamlessly (two identical groups). */
+.announce-marquee {
+  display: flex;
+  width: max-content;
+  animation: announce-scroll 30s linear infinite;
+  will-change: transform;
+}
+
+.announce-bar:hover .announce-marquee {
+  animation-play-state: paused;
+}
+
+.announce-marquee__group {
+  display: flex;
+  flex-shrink: 0;
+  min-width: 100vw;
+  justify-content: space-around;
+}
+
+.announce-marquee__item {
+  flex-shrink: 0;
+  padding: 0 2.5rem;
+}
+
+@keyframes announce-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .announce-marquee {
+    animation: none;
+    width: 100%;
+  }
+
+  .announce-marquee__group:last-child {
+    display: none;
+  }
 }
 
 .mobile-nav {
@@ -489,9 +532,12 @@
 @media (max-width: 640px) {
   .announce-bar {
     font-size: 0.72rem;
-    padding: 0.55rem 0.75rem;
+    padding: 0.55rem 0;
     line-height: 1.35;
-    white-space: normal;
+  }
+
+  .announce-marquee {
+    animation-duration: 24s;
   }
 
   .brand-bar-inner {

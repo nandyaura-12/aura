@@ -313,7 +313,8 @@ const StoreHeader = () => {
             {collectionsOpen && (
               <div className="collections-dropdown">
                 <div className="collections-dropdown__col">
-                  <Link to="/collections" onClick={closeCollections}>Just Arrived</Link>
+                  <Link to="/just-arrived" onClick={closeCollections}>Just Arrived</Link>
+                  <Link to="/all-collections" onClick={closeCollections}>All Collections</Link>
                   <Link to="/bestsellers" onClick={closeCollections}>Best Sellers</Link>
                 </div>
                 {menuSections.map((section) => (
@@ -341,8 +342,18 @@ const StoreHeader = () => {
       </nav>
 
       {/* 3. Offer bar below Collection navbar */}
-      <div className="announce-bar" role="note">
-        {banner}
+      <div className="announce-bar" role="note" aria-label={banner}>
+        <div className="announce-marquee" aria-hidden="true">
+          {[0, 1].map((group) => (
+            <div className="announce-marquee__group" key={group}>
+              {[0, 1, 2, 3].map((copy) => (
+                <span className="announce-marquee__item" key={copy}>
+                  {banner}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
 
       {menuOpen && (
@@ -375,13 +386,22 @@ const StoreHeader = () => {
           {mobileCollectionsOpen && (
             <div className="mobile-nav__sub">
               <Link
-                to="/collections"
+                to="/just-arrived"
                 onClick={() => {
                   setMenuOpen(false);
                   setMobileCollectionsOpen(false);
                 }}
               >
                 Just Arrived
+              </Link>
+              <Link
+                to="/all-collections"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setMobileCollectionsOpen(false);
+                }}
+              >
+                All Collections
               </Link>
               <Link
                 to="/bestsellers"

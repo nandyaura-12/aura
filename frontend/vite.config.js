@@ -22,11 +22,27 @@ const stripLocalOrigin = (proxy) => {
   });
 };
 
+// FAQ admin API is new: until the updated backend is deployed to the live server, dev talks to
+// the local backend (http://localhost:5000) for /api/faqs only. Once it is live, run with
+// VITE_FAQ_PROXY_TARGET=live (or set it equal to the API target) to use the live FAQs again.
+const FAQ_TARGET =
+  process.env.VITE_FAQ_PROXY_TARGET === 'live'
+    ? API_TARGET
+    : process.env.VITE_FAQ_PROXY_TARGET || 'http://localhost:5000';
+const isRemoteFaqTarget = /^https?:\/\//i.test(FAQ_TARGET) && !/localhost|127\.0\.0\.1/i.test(FAQ_TARGET);
+
 export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
     proxy: {
+      // Must stay above '/api' — first matching prefix wins.
+      '/api/faqs': {
+        target: FAQ_TARGET,
+        changeOrigin: true,
+        secure: isRemoteFaqTarget,
+        configure: stripLocalOrigin,
+      },
       '/api': {
         target: API_TARGET,
         changeOrigin: true,

@@ -24,7 +24,8 @@ const Shipping = () => {
     selectAddress,
     saveAddress,
   } = useCart();
-  const [formOpen, setFormOpen] = useState(false);
+  // No saved address yet (new account) -> open the "Add New Address" form straight away.
+  const [formOpen, setFormOpen] = useState(() => addresses.length === 0);
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState(emptyAddress);
   const [formError, setFormError] = useState('');
@@ -162,7 +163,7 @@ const Shipping = () => {
                         type="tel"
                         value={contact.phone}
                         onChange={(event) => setContact({ phone: event.target.value })}
-                        placeholder="+1 (555) 000-0000"
+                        placeholder="+91 98765 43210"
                         autoComplete="tel"
                       />
                     </label>

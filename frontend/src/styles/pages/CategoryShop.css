@@ -376,6 +376,12 @@
   transition: transform 0.2s ease;
 }
 
+.category-shop__switch.is-locked,
+.category-shop__switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
 .category-shop__switch.is-on {
   background: var(--olive);
 }

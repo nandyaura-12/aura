@@ -2,9 +2,6 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import {
   TAX_RATE,
   addressSummary,
-  initialAddresses,
-  initialCartItems,
-  initialContact,
   roundMoney,
 } from '../data/checkout';
 import {
@@ -16,24 +13,30 @@ import {
 } from '../services/api';
 import { getShippingSettings, STORE_SETTINGS_CHANGED } from '../data/storeSettings';
 import { quoteLocalShipping } from '../lib/shippingQuote';
-import { getStoredUser } from '../data/userAuth';
+import { getStoredUser, USER_CHANGED_EVENT } from '../data/userAuth';
 
-const STORAGE_KEY = 'aura-checkout-v4';
+// v6: new visitors start with an empty cart (older versions pre-filled demo items, and a
+// v5 save written during development could still hold them).
+const STORAGE_KEY = 'aura-checkout-v6';
 const PENDING_CASHFREE_KEY = 'aura-cashfree-pending';
 const CartContext = createContext(null);
 
+// Saved delivery details live per account (never demo/sample data).
+const PROFILE_PREFIX = 'aura-checkout-profile-v1:';
+
 const defaultCard = {
-  number: '1234 5678 9012 3456',
-  name: 'Amelia Hart',
+  number: '',
+  name: '',
   expiry: '',
-  cvc: '123',
+  cvc: '',
 };
 
 const defaultState = {
-  items: initialCartItems,
-  addresses: initialAddresses,
-  selectedAddressId: 'home',
-  contact: initialContact,
+  items: [],
+  addresses: [],
+  selectedAddressId: '',
+  contact: { email: '', phone: '' },
+  profileOwner: '',
   promoCode: '',
   discountRate: 0,
   discountFixed: 0,
@@ -47,14 +50,51 @@ const defaultState = {
   order: null,
 };
 
+const ownerOf = (user) => String(user?.email || '').trim().toLowerCase();
+
+const readProfile = (owner) => {
+  if (!owner) return null;
+  try {
+    return JSON.parse(localStorage.getItem(`${PROFILE_PREFIX}${owner}`) || 'null');
+  } catch {
+    return null;
+  }
+};
+
+/** Addresses + contact belonging to the signed-in account only (empty if none saved). */
+const profileFields = (owner, user) => {
+  const saved = readProfile(owner);
+  const addresses = Array.isArray(saved?.addresses) ? saved.addresses : [];
+  const selectedAddressId = addresses.some((item) => item.id === saved?.selectedAddressId)
+    ? saved.selectedAddressId
+    : (addresses.find((item) => item.isDefault) || addresses[0])?.id || '';
+  return {
+    addresses,
+    selectedAddressId,
+    contact: {
+      email: String(saved?.contact?.email || user?.email || ''),
+      phone: String(saved?.contact?.phone || user?.phone || ''),
+    },
+    profileOwner: owner,
+  };
+};
+
+/** Swap in the right account's saved details whenever the signed-in user changes. */
+const applyOwner = (base, user) => {
+  const owner = ownerOf(user);
+  if ((base.profileOwner || '') === owner) return base;
+  return { ...base, ...profileFields(owner, user), order: null };
+};
+
 const loadState = () => {
+  let base = defaultState;
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState;
-    return { ...defaultState, ...JSON.parse(raw) };
+    if (raw) base = { ...defaultState, ...JSON.parse(raw) };
   } catch {
-    return defaultState;
+    base = defaultState;
   }
+  return applyOwner(base, getStoredUser());
 };
 
 const buildTotals = (items, discountRate, discountFixed = 0, shippingAmount = 0) => {
@@ -104,6 +144,34 @@ export const CartProvider = ({ children }) => {
   useEffect(() => {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }, [state]);
+
+  // Save the signed-in user's addresses / contact against their own account.
+  useEffect(() => {
+    if (!state.profileOwner) return;
+    try {
+      localStorage.setItem(
+        `${PROFILE_PREFIX}${state.profileOwner}`,
+        JSON.stringify({
+          addresses: state.addresses,
+          selectedAddressId: state.selectedAddressId,
+          contact: state.contact,
+        })
+      );
+    } catch {
+      /* storage unavailable */
+    }
+  }, [state.profileOwner, state.addresses, state.selectedAddressId, state.contact]);
+
+  // Login / logout / switching accounts: never carry another user's details over.
+  useEffect(() => {
+    const sync = () => setState((prev) => applyOwner(prev, getStoredUser()));
+    window.addEventListener(USER_CHANGED_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(USER_CHANGED_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;

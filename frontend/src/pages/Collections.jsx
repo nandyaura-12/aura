@@ -15,11 +15,35 @@ import '../styles/pages/storefront.css';
 import '../styles/pages/Collections.css';
 import '../styles/pages/Wishlist.css';
 
-const Collections = () => {
+const JUST_ARRIVED_DAYS = 30;
+const JUST_ARRIVED_FALLBACK_COUNT = 12;
+
+/** Newly added pieces (last 30 days). If nothing is that recent, show the latest few. */
+const pickJustArrived = (list) => {
+  const byNewest = [...list].sort(
+    (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+  );
+  const cutoff = Date.now() - JUST_ARRIVED_DAYS * 24 * 60 * 60 * 1000;
+  const recent = byNewest.filter((product) => {
+    const created = new Date(product.createdAt || 0).getTime();
+    return Number.isFinite(created) && created >= cutoff;
+  });
+  return recent.length > 0 ? recent : byNewest.slice(0, JUST_ARRIVED_FALLBACK_COUNT);
+};
+
+/**
+ * Shared storefront listing.
+ *  - mode "all"           -> /all-collections (and /collections, search results): every product
+ *  - mode "just-arrived"  -> /just-arrived: only newly added products
+ */
+const Collections = ({ mode = 'all' }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const piece = searchParams.get('piece');
   const query = (searchParams.get('q') || '').trim();
+  const legacyJustArrived = searchParams.get('filter') === 'just-arrived';
+  const justArrived = !query && mode === 'just-arrived';
+  const listPath = justArrived ? '/just-arrived' : '/collections';
   const { toggleWishlist, isWishlisted } = useWishlist();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -34,7 +58,7 @@ const Collections = () => {
         const active = (res.data || [])
           .filter((product) => product.status !== 'Draft')
           .map(toStoreProduct);
-        setProducts(active);
+        setProducts(justArrived ? pickJustArrived(active) : active);
       })
       .catch(() => {
         if (!cancelled) setProducts([]);
@@ -45,27 +69,35 @@ const Collections = () => {
     return () => {
       cancelled = true;
     };
-  }, [piece, query]);
+  }, [piece, query, justArrived]);
 
   // Old links used /collections?piece=slug — send them to the real PDP.
   if (piece) {
     return <Navigate to={`/product/${piece}`} replace />;
   }
+  // Earlier link format /collections?filter=just-arrived -> its own page.
+  if (legacyJustArrived && !query) {
+    return <Navigate to="/just-arrived" replace />;
+  }
 
   const seo = PAGE_SEO.collections;
   const pageTitle = query
     ? `Search “${query}” | Fashion Jewellery | Nandys Aura`
-    : seo.title;
+    : justArrived
+      ? 'Just Arrived Fashion Jewellery | Nandys Aura'
+      : seo.title;
   const pageDescription = query
     ? `Search results for “${query}” in Nandys Aura fashion and imitation jewellery.`
-    : seo.description;
+    : justArrived
+      ? 'Newly added fashion and imitation jewellery from Nandys Aura, Chennai.'
+      : seo.description;
 
   return (
     <div className="storefront">
       <Seo
         title={pageTitle}
         description={pageDescription}
-        path="/collections"
+        path={justArrived ? '/just-arrived' : '/collections'}
         keywords={seo.keywords}
         noindex={Boolean(query)}
       />
@@ -77,14 +109,27 @@ const Collections = () => {
             <Breadcrumbs
               items={[
                 { name: 'Home', path: '/' },
-                { name: query ? `Search: ${query}` : 'Collections', path: '/collections' },
+                {
+                  name: query ? `Search: ${query}` : justArrived ? 'Just Arrived' : 'Collections',
+                  path: listPath,
+                },
               ]}
             />
             <p className="product-category-label">Shop</p>
             <h1 className="related-title-serif">
-              {query ? `Results for “${query}”` : 'Fashion Jewellery Collections'}
+              {query
+                ? `Results for “${query}”`
+                : justArrived
+                  ? 'Just Arrived'
+                  : 'Fashion Jewellery Collections'}
             </h1>
-            {!query && (
+            {justArrived && (
+              <p className="product-lead-copy store-page-intro__lead">
+                Our newest fashion jewellery — freshly added pieces.{' '}
+                <Link to="/all-collections">View all collections</Link>.
+              </p>
+            )}
+            {!query && !justArrived && (
               <p className="product-lead-copy store-page-intro__lead">
                 Browse imitation fashion jewellery online — or shop by category:{' '}
                 <Link to={categoryPath('earrings')}>earrings</Link>,{' '}
@@ -102,7 +147,9 @@ const Collections = () => {
             <p className="product-lead-copy">
               {query
                 ? `No pieces matched “${query}”. Try another search.`
-                : 'No pieces are listed yet. Check back soon.'}
+                : justArrived
+                  ? 'No new arrivals right now. Check back soon.'
+                  : 'No pieces are listed yet. Check back soon.'}
             </p>
           ) : (
           <div className="related-cards-grid">
@@ -140,7 +187,7 @@ const Collections = () => {
                         navigate,
                         returnTo: query
                           ? `/collections?q=${encodeURIComponent(query)}`
-                          : '/collections',
+                          : listPath,
                       });
                     }}
                   >

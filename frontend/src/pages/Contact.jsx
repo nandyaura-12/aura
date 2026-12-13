@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Instagram,
@@ -24,11 +24,11 @@ import {
 } from '../data/storeSettings';
 import {
   PAGE_SEO,
-  FAQS,
   faqJsonLd,
   localBusinessJsonLd,
 } from '../data/seoConfig';
 import { categoryPath } from '../data/shopCategories';
+import { useFaqs } from '../lib/useFaqs';
 import '../styles/pages/storefront.css';
 import '../styles/pages/Contact.css';
 
@@ -95,6 +95,33 @@ const Contact = () => {
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [settings, setSettings] = useState(() => getStoreSettings());
+  const faqs = useFaqs();
+  const [subjectOpen, setSubjectOpen] = useState(false);
+  const subjectRef = useRef(null);
+
+  useEffect(() => {
+    if (!subjectOpen) return undefined;
+    const onPointerDown = (event) => {
+      if (subjectRef.current && !subjectRef.current.contains(event.target)) {
+        setSubjectOpen(false);
+      }
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setSubjectOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [subjectOpen]);
+
+  const chooseSubject = (subject) => {
+    setForm((current) => ({ ...current, subject }));
+    setErrors((current) => ({ ...current, subject: '' }));
+    setSubjectOpen(false);
+  };
 
   useEffect(() => {
     const refresh = () => setSettings(getStoreSettings());
@@ -183,7 +210,7 @@ const Contact = () => {
       />
       <JsonLd
         id="contact-local"
-        data={[localBusinessJsonLd(settings), faqJsonLd(FAQS)]}
+        data={[localBusinessJsonLd(settings), ...(faqs.length ? [faqJsonLd(faqs)] : [])]}
       />
       <StoreHeader />
 
@@ -383,27 +410,42 @@ const Contact = () => {
                     />
                   </label>
 
-                  <label className="contact-field">
-                    <span>Enquiry subject</span>
-                    <span className="contact-select-wrap">
-                      <select
-                        name="subject"
-                        className={form.subject ? 'has-value' : ''}
-                        value={form.subject}
-                        onChange={update('subject')}
+                  <div className="contact-field">
+                    <span id="subject-label">Enquiry subject</span>
+                    <div
+                      className={`contact-dropdown${subjectOpen ? ' is-open' : ''}`}
+                      ref={subjectRef}
+                    >
+                      <button
+                        type="button"
+                        className={`contact-dropdown-trigger${form.subject ? ' has-value' : ''}`}
+                        aria-haspopup="listbox"
+                        aria-expanded={subjectOpen}
+                        aria-labelledby="subject-label"
                         aria-invalid={Boolean(errors.subject)}
+                        onClick={() => setSubjectOpen((open) => !open)}
                       >
-                        <option value="">Select a subject</option>
-                        {SUBJECTS.map((subject) => (
-                          <option key={subject} value={subject}>
-                            {subject}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
-                    </span>
+                        <span>{form.subject || 'Select a subject'}</span>
+                        <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                      {subjectOpen && (
+                        <ul className="contact-dropdown-menu" role="listbox" aria-labelledby="subject-label">
+                          {SUBJECTS.map((subject) => (
+                            <li
+                              key={subject}
+                              role="option"
+                              aria-selected={form.subject === subject}
+                              className={form.subject === subject ? 'is-selected' : ''}
+                              onClick={() => chooseSubject(subject)}
+                            >
+                              {subject}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                     {errors.subject && <small>{errors.subject}</small>}
-                  </label>
+                  </div>
                 </div>
 
                 <label className="contact-field">
@@ -431,19 +473,21 @@ const Contact = () => {
             )}
           </section>
 
-          <section className="contact-faq" aria-labelledby="faq-heading">
-            <h2 id="faq-heading" className="contact-info-title">
-              Frequently asked <em>questions</em>
-            </h2>
-            <div className="contact-faq-list">
-              {FAQS.map((item) => (
-                <details key={item.question} className="contact-faq-item">
-                  <summary>{item.question}</summary>
-                  <p>{item.answer}</p>
-                </details>
-              ))}
-            </div>
-          </section>
+          {faqs.length > 0 && (
+            <section className="contact-faq" aria-labelledby="faq-heading">
+              <h2 id="faq-heading" className="contact-info-title">
+                Frequently asked <em>questions</em>
+              </h2>
+              <div className="contact-faq-list">
+                {faqs.map((item) => (
+                  <details key={item.id || item.question} className="contact-faq-item">
+                    <summary>{item.question}</summary>
+                    <p>{item.answer}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </main>
 

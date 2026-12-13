@@ -81,6 +81,16 @@ export const updateReviewStatusApi = (id, status) =>
   api.put(`/reviews/${id}/status`, { status });
 export const deleteReviewApi = (id) => api.delete(`/reviews/${id}`);
 
+// FAQs (public list + admin CRUD)
+export const FAQS_CHANGED_EVENT = 'aura-faqs-changed';
+const FAQ_TIMEOUT = { timeout: 15000 }; // fail fast instead of hanging on "Loading…"
+export const fetchFaqsApi = () => api.get(`/faqs`, FAQ_TIMEOUT);
+export const fetchAdminFaqsApi = () => api.get(`/faqs/all`, FAQ_TIMEOUT);
+export const createFaqApi = (data) => api.post(`/faqs`, data, FAQ_TIMEOUT);
+export const updateFaqApi = (id, data) => api.put(`/faqs/${id}`, data, FAQ_TIMEOUT);
+export const reorderFaqsApi = (ids) => api.put(`/faqs/reorder`, { ids }, FAQ_TIMEOUT);
+export const deleteFaqApi = (id) => api.delete(`/faqs/${id}`, FAQ_TIMEOUT);
+
 // Reports API (Customized date range & product based)
 export const fetchReports = (startDate = '', endDate = '', productId = '') =>
   api.get(`/reports`, { params: { startDate, endDate, productId } });

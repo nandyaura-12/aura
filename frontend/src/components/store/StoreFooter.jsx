@@ -30,6 +30,7 @@ const StoreFooter = () => {
             />
           </div>
 
+          {/* Newsletter signup hidden for now:
           <div className="footer-newsletter">
             <span>Join the newsletter</span>
             <form className="newsletter-form" onSubmit={(e) => e.preventDefault()}>
@@ -37,6 +38,7 @@ const StoreFooter = () => {
               <button type="submit">Subscribe</button>
             </form>
           </div>
+          */}
         </div>
 
         <div className="footer-col">
@@ -54,7 +56,7 @@ const StoreFooter = () => {
           <Link to={categoryPath('necklace-sets')}>Fashion Necklaces</Link>
           <Link to={categoryPath('bangles')}>Bracelets &amp; Bangles</Link>
           <Link to={categoryPath('everyday-essentials')}>Minimal Jewellery</Link>
-          <Link to="/collections">All Collections</Link>
+          <Link to="/all-collections">All Collections</Link>
         </div>
 
         <div className="footer-social">
@@ -74,7 +76,7 @@ const StoreFooter = () => {
       </div>
 
       <div className="footer-bottom store-container">
-        <p>Copyright © 2026 Nandys Aura. Fashion &amp; imitation jewellery · Chennai, Tamil Nadu.</p>
+        <p>Copyright © 2026 Nandys Aura. Fashion &amp; imitation jewellery · Chennai, Tamil Nadu, India.</p>
         <div>
           <Link to="/returns-policy">Terms &amp; Conditions</Link>
           <Link to="/returns-policy">Privacy Policy</Link>

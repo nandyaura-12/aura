@@ -11,6 +11,7 @@ import {
   Store,
   ChevronDown,
   MessageSquareQuote,
+  HelpCircle,
 } from 'lucide-react';
 import { brandLogo } from '../data/images';
 import { fetchCategories, CATEGORIES_CHANGED_EVENT } from '../services/api';
@@ -184,6 +185,7 @@ const Sidebar = ({ expanded, onToggle, onSetExpanded, dragWidth, setDragWidth, h
     { path: '/admin/orders', label: 'Orders & Deliveries', icon: ShoppingBag },
     { path: '/admin/customers', label: 'Valued Clients', icon: Users },
     { path: '/admin/reviews', label: 'Customer Reviews', icon: MessageSquareQuote },
+    { path: '/admin/faqs', label: 'FAQs', icon: HelpCircle },
     { path: '/admin/offers', label: 'Festive Offers', icon: Tag },
     { path: '/admin/reports', label: 'Sales & Revenue Reports', icon: BarChart3 },
   ];

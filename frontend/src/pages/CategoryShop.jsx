@@ -53,7 +53,8 @@ const TRUST_ITEMS = [
 const defaultFilters = {
   priceMax: null,
   finishes: [],
-  inStockOnly: false,
+  // Locked ON for customers — only in-stock pieces are listed (switch is read-only).
+  inStockOnly: true,
   featuredOnly: false,
   onSaleOnly: false,
 };
@@ -205,7 +206,7 @@ const CategoryShop = () => {
     });
     if (filters.featuredOnly) chips.push({ key: 'featured', label: 'Featured' });
     if (filters.onSaleOnly) chips.push({ key: 'sale', label: 'On sale' });
-    if (filters.inStockOnly) chips.push({ key: 'stock', label: 'In stock' });
+    // "In stock only" is always on and not removable, so it is not shown as a chip.
     return chips;
   }, [filters, priceBounds.max]);
 
@@ -258,10 +259,6 @@ const CategoryShop = () => {
     }
     if (key === 'sale') {
       setFilters((prev) => ({ ...prev, onSaleOnly: false }));
-      return;
-    }
-    if (key === 'stock') {
-      setFilters((prev) => ({ ...prev, inStockOnly: false }));
       return;
     }
     if (key.startsWith('finish:')) {
@@ -438,10 +435,10 @@ const CategoryShop = () => {
           type="button"
           role="switch"
           aria-checked={filters.inStockOnly}
-          className={`category-shop__switch${filters.inStockOnly ? ' is-on' : ''}`}
-          onClick={() =>
-            setFilters((prev) => ({ ...prev, inStockOnly: !prev.inStockOnly }))
-          }
+          aria-disabled="true"
+          disabled
+          title="Only in-stock pieces are shown"
+          className={`category-shop__switch is-locked${filters.inStockOnly ? ' is-on' : ''}`}
         >
           <span />
         </button>

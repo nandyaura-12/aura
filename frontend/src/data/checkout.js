@@ -83,40 +83,6 @@ export const lookItems = [
   },
 ];
 
-export const initialAddresses = [
-  {
-    id: 'home',
-    label: 'Home',
-    firstName: 'Amelia',
-    lastName: 'Hart',
-    street: '24 Cathedral Road',
-    apartment: '',
-    city: 'Chennai',
-    state: 'TN',
-    zip: '600086',
-    phone: '+91 98765 43210',
-    isDefault: true,
-  },
-  {
-    id: 'studio',
-    label: 'Studio',
-    firstName: 'Amelia',
-    lastName: 'Hart',
-    street: '15 DB Road, RS Puram',
-    apartment: '',
-    city: 'Coimbatore',
-    state: 'TN',
-    zip: '641002',
-    phone: '+91 98765 43127',
-    isDefault: false,
-  },
-];
-
-export const initialContact = {
-  email: 'you@example.com',
-  phone: '+91 98765 43210',
-};
-
 export const emptyAddress = {
   label: '',
   firstName: '',

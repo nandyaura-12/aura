@@ -6,7 +6,8 @@ import StoreFooter from '../components/store/StoreFooter';
 import Seo from '../components/seo/Seo';
 import JsonLd from '../components/seo/JsonLd';
 import Breadcrumbs from '../components/seo/Breadcrumbs';
-import { PAGE_SEO, FAQS, faqJsonLd, organizationJsonLd } from '../data/seoConfig';
+import { PAGE_SEO, faqJsonLd, organizationJsonLd } from '../data/seoConfig';
+import { useFaqs } from '../lib/useFaqs';
 import ctaBannerBg from '../assets/jewellery/cta-banner-bg.jpg';
 import '../styles/pages/storefront.css';
 import '../styles/pages/About.css';
@@ -23,6 +24,7 @@ const aboutImages = {
 
 const About = () => {
   const seo = PAGE_SEO.about;
+  const faqs = useFaqs();
 
   return (
     <div className="storefront">
@@ -32,7 +34,7 @@ const About = () => {
         path={seo.path}
         keywords={seo.keywords}
       />
-      <JsonLd id="about-org" data={[organizationJsonLd(), faqJsonLd(FAQS)]} />
+      <JsonLd id="about-org" data={[organizationJsonLd(), ...(faqs.length ? [faqJsonLd(faqs)] : [])]} />
       <StoreHeader />
 
       {/* 1. Hero Header Section */}
@@ -246,25 +248,27 @@ const About = () => {
         </div>
       </section>
 
-      <section className="about-story-section about-faq-section" aria-labelledby="about-faq-heading">
-        <div className="store-container">
-          <h2 id="about-faq-heading" className="about-section-title center-title">
-            Good to know
-          </h2>
-          <p className="about-faq-intro">
-            Quick answers about our pieces, showroom and orders. Still stuck?{' '}
-            <Link to="/contact">Write to us</Link>.
-          </p>
-          <div className="contact-faq-list">
-            {FAQS.map((item) => (
-              <details key={item.question} className="contact-faq-item">
-                <summary>{item.question}</summary>
-                <p>{item.answer}</p>
-              </details>
-            ))}
+      {faqs.length > 0 && (
+        <section className="about-story-section about-faq-section" aria-labelledby="about-faq-heading">
+          <div className="store-container">
+            <h2 id="about-faq-heading" className="about-section-title center-title">
+              Good to know
+            </h2>
+            <p className="about-faq-intro">
+              Quick answers about our pieces, showroom and orders. Still stuck?{' '}
+              <Link to="/contact">Write to us</Link>.
+            </p>
+            <div className="contact-faq-list">
+              {faqs.map((item) => (
+                <details key={item.id || item.question} className="contact-faq-item">
+                  <summary>{item.question}</summary>
+                  <p>{item.answer}</p>
+                </details>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 6. Find the piece banner CTA */}
       <section className="about-cta-banner">

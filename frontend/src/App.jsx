@@ -4,6 +4,8 @@ import Sidebar from './components/Sidebar';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import Collections from './pages/Collections';
+import AllCollections from './pages/AllCollections';
+import JustArrived from './pages/JustArrived';
 import BestSellers from './pages/BestSellers';
 import ProductDetail from './pages/ProductDetail';
 import CategoryShop from './pages/CategoryShop';
@@ -24,6 +26,7 @@ import Orders from './pages/Orders';
 import Customers from './pages/Customers';
 import Offers from './pages/Offers';
 import Reviews from './pages/Reviews';
+import Faqs from './pages/Faqs';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import AdminLogin from './pages/AdminLogin';
@@ -157,6 +160,7 @@ function AdminLayout() {
             <Route path="orders" element={<Orders />} />
             <Route path="customers" element={<Customers />} />
             <Route path="reviews" element={<Reviews />} />
+            <Route path="faqs" element={<Faqs />} />
             <Route path="offers" element={<Offers />} />
             <Route path="reports" element={<Reports />} />
             <Route path="settings" element={<Settings />} />
@@ -202,6 +206,8 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/collections" element={<Collections />} />
+          <Route path="/all-collections" element={<AllCollections />} />
+          <Route path="/just-arrived" element={<JustArrived />} />
           <Route path="/bestsellers" element={<BestSellers />} />
           <Route path="/product/:slug" element={<ProductDetail />} />
           <Route path="/shop/:categorySlug" element={<CategoryShop />} />
