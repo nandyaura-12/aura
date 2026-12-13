@@ -16,6 +16,7 @@ import paymentRoutes from './routes/paymentRoutes.js';
 import shippingRoutes from './routes/shippingRoutes.js';
 import seoRoutes from './routes/seoRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
+import faqRoutes from './routes/faqRoutes.js';
 
 dotenv.config();
 
@@ -105,6 +106,7 @@ app.use('/api/upload', uploadRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/shipping', shippingRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/faqs', faqRoutes);
 
 // Error handling middleware (keep CORS headers so upload failures are readable)
 app.use((err, req, res, next) => {

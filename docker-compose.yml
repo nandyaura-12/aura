@@ -17,6 +17,9 @@ services:
     volumes:
       # Persist product images across container rebuilds
       - ./backend/uploads:/app/uploads
+      # Runtime JSON files (e.g. shipping-config mirror) survive rebuilds.
+      # FAQs themselves live in MongoDB Atlas, not on disk.
+      - ./backend/data:/app/data
     healthcheck:
       test:
         [

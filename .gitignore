@@ -6,6 +6,8 @@ dist/
 !.env.production
 !.env.production.example
 uploads/
+# Local runtime data (dev fallback files, e.g. faqs.json) — never commit
+backend/data/
 *.log
 .DS_Store
 Thumbs.db
