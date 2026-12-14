@@ -105,6 +105,19 @@ const Offers = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const value = Number(formData.discountValue);
+    if (!(value > 0)) {
+      toast.error('Discount value must be greater than 0.');
+      return;
+    }
+    if (formData.discountType === 'Percentage' && value > 100) {
+      toast.error('A percentage discount cannot be more than 100%.');
+      return;
+    }
+    if (formData.startDate && formData.endDate && new Date(formData.endDate) < new Date(formData.startDate)) {
+      toast.error('End date cannot be before the start date.');
+      return;
+    }
     try {
       if (editingOffer) {
         await updateOfferApi(editingOffer._id, formData);

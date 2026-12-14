@@ -84,6 +84,12 @@ const Shipping = () => {
       setFormError('Enter a valid 6-digit Indian pincode for delivery charges.');
       return;
     }
+    // Accept +91 / 0 prefixes and spaces; require a 10-digit Indian mobile number.
+    const phoneDigits = String(draft.phone).replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
+    if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
+      setFormError('Enter a valid 10-digit mobile number.');
+      return;
+    }
     saveAddress(
       {
         ...draft,
