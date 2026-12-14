@@ -11,3 +11,6 @@ backend/data/
 *.log
 .DS_Store
 Thumbs.db
+
+# Raw photo drops used by backend/scripts/importProducts.js
+drive-download-*/

@@ -11,6 +11,7 @@ import { PAGE_SEO } from '../data/seoConfig';
 import { categoryPath } from '../data/shopCategories';
 import { fetchProducts } from '../services/api';
 import { toggleWishlistSecure } from '../lib/wishlistAuth';
+import { searchProducts } from '../lib/productSearch';
 import '../styles/pages/storefront.css';
 import '../styles/pages/Collections.css';
 import '../styles/pages/Wishlist.css';
@@ -52,12 +53,13 @@ const Collections = ({ mode = 'all' }) => {
     if (piece) return undefined;
     let cancelled = false;
     setLoading(true);
-    fetchProducts(query)
+    // Fetch everything and search on the client so results are identical whichever API
+    // (local / live) is serving products — the live API's own search is looser.
+    fetchProducts()
       .then((res) => {
         if (cancelled) return;
-        const active = (res.data || [])
-          .filter((product) => product.status !== 'Draft')
-          .map(toStoreProduct);
+        const visible = (res.data || []).filter((product) => product.status !== 'Draft');
+        const active = (query ? searchProducts(visible, query) : visible).map(toStoreProduct);
         setProducts(justArrived ? pickJustArrived(active) : active);
       })
       .catch(() => {

@@ -183,14 +183,6 @@ const Home = () => {
     return card.getBoundingClientRect().width + gap;
   };
 
-  const scrollToSeller = (index) => {
-    const viewport = sellersViewportRef.current;
-    const step = sellerStep();
-    if (!viewport || !step) return;
-    viewport.scrollTo({ left: index * step, behavior: 'smooth' });
-    setSellerIndex(index);
-  };
-
   const handleSellersScroll = () => {
     const viewport = sellersViewportRef.current;
     const step = sellerStep();
@@ -383,23 +375,10 @@ const Home = () => {
               ))}
             </div>
           </div>
-            {/* Arrow-ku badhila segment navigation */}
             <div className="seller-controls">
               <span className="seller-hint">
                 <MoveHorizontal size={15} /> Swipe to explore
               </span>
-              <div className="seller-segments" role="tablist" aria-label="Best sellers">
-                {bestSellers.map((item, i) => (
-                  <button
-                    key={`${item.slug || item.name}-seg-${i}`}
-                    type="button"
-                    className={`seller-seg ${i === sellerIndex ? 'active' : ''}`}
-                    aria-label={`Show ${item.name}`}
-                    aria-current={i === sellerIndex}
-                    onClick={() => scrollToSeller(i)}
-                  />
-                ))}
-              </div>
               <span className="seller-count">
                 {String(sellerIndex + 1).padStart(2, '0')} / {String(bestSellers.length).padStart(2, '0')}
               </span>

@@ -3,8 +3,12 @@
 .hero {
   position: relative;
   width: 100%;
-  height: min(68vh, 620px);
+  /* Fill the first screen: viewport minus announce bar + header + nav (~170px), so no
+     blank cream strip shows under the image on tall/large screens. */
+  height: calc(100vh - 170px);
+  height: calc(100svh - 170px);
   min-height: 460px;
+  max-height: 780px;
   overflow: hidden;
   background: #1a1612;
 }
@@ -433,6 +437,7 @@
 .seller-controls {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 1.25rem;
   margin-top: 0.5rem;
 }
@@ -448,32 +453,8 @@
   white-space: nowrap;
 }
 
-.seller-segments {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex: 1;
-}
-
-.seller-seg {
-  height: 4px;
-  width: 26px;
-  padding: 0;
-  border: none;
-  border-radius: 999px;
-  background: #ddd5c3;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.seller-seg:hover { background: var(--gold); }
-
-.seller-seg.active {
-  width: 48px;
-  background: var(--olive);
-}
-
 .seller-count {
+  margin-left: auto;
   font-family: var(--font-mono, monospace);
   font-size: 0.75rem;
   letter-spacing: 0.08em;
@@ -757,8 +738,10 @@
 
 @media (max-width: 1024px) {
   .hero {
-    height: min(62vh, 560px);
+    height: calc(100vh - 170px);
+    height: calc(100svh - 170px);
     min-height: 420px;
+    max-height: 700px;
   }
 
   .hero-content {

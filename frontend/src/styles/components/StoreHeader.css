@@ -362,16 +362,8 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .announce-marquee {
-    animation: none;
-    width: 100%;
-  }
-
-  .announce-marquee__group:last-child {
-    display: none;
-  }
-}
+/* Note: no prefers-reduced-motion override here on purpose — many Android phones
+   (battery saver / "Remove animations") report reduce-motion and would freeze the ticker. */
 
 .mobile-nav {
   display: none;

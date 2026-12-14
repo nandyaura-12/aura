@@ -72,8 +72,18 @@ const filesInDir = () => {
   return fs.readdirSync(IMAGES_DIR).filter((f) => /\.(jpe?g|png|webp)$/i.test(f));
 };
 
+// Manifest prefixes look like "IMG-20260917-WA0069-" / "IMG-20260916-WA0040_1_-" (a trailing "-"
+// where a random id used to follow). Match the file name without extension, treating "(1)" as "_1_",
+// so both "IMG-20260917-WA0069.jpg" and "IMG-20260917-WA0069-<id>.jpg" resolve.
+const stemOf = (file) =>
+  path.basename(file, path.extname(file)).replace(/[()]/g, '_');
+
 const resolvePrefix = (files, prefix) => {
-  const hits = files.filter((f) => f.startsWith(prefix));
+  const wanted = prefix.replace(/-$/, '');
+  const hits = files.filter((f) => {
+    const stem = stemOf(f);
+    return stem === wanted || stem.startsWith(`${wanted}-`);
+  });
   if (hits.length !== 1) {
     throw new Error(`Image prefix "${prefix}" matched ${hits.length} files in ${IMAGES_DIR}`);
   }
