@@ -41,6 +41,7 @@ jobs:
           npm ci
           npm run build
 
+      # Hostinger FTP can be slow from GitHub runners — raise timeout and keep plain FTP.
       - name: Upload dist via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -50,6 +51,11 @@ jobs:
           local-dir: ./frontend/dist/
           server-dir: ${{ secrets.FTP_SERVER_DIR }}
           dangerous-clean-slate: false
+          protocol: ftp
+          port: 21
+          timeout: 180000
+          security: loose
+          log-level: standard
 
   backend:
     name: Backend → VPS Docker
