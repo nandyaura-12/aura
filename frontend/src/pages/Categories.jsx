@@ -12,7 +12,7 @@ import {
 import Modal from '../components/Modal';
 import { toast } from '../lib/toast';
 import { confirmToast } from '../lib/confirmToast';
-import { Plus, Edit2, Trash2, Upload, Eye, Search } from 'lucide-react';
+import { Plus, Edit2, Trash2, Upload, Eye, EyeOff, Search, ChevronDown } from 'lucide-react';
 import {
   DEFAULT_MENU_NAMES,
   resolveCategoryMenuName,
@@ -32,37 +32,78 @@ const Categories = () => {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(() => searchParams.get('q') || '');
+  const [menuFilter, setMenuFilter] = useState(() => searchParams.get('menu') || 'all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
   const [viewingCategory, setViewingCategory] = useState(null);
   const [formData, setFormData] = useState(emptyForm);
+  const [menuSelectOpen, setMenuSelectOpen] = useState(false);
+  const [statusSelectOpen, setStatusSelectOpen] = useState(false);
   const imageInputRef = useRef(null);
+  const menuSelectRef = useRef(null);
+  const statusSelectRef = useRef(null);
 
   useEffect(() => {
     setSearch(searchParams.get('q') || '');
+    setMenuFilter(searchParams.get('menu') || 'all');
   }, [searchParams]);
 
-  const updateSearch = (value) => {
-    setSearch(value);
+  const syncParams = (nextSearch, nextMenu) => {
     const next = new URLSearchParams(searchParams);
-    if (value.trim()) next.set('q', value.trim());
+    if (nextSearch.trim()) next.set('q', nextSearch.trim());
     else next.delete('q');
+    if (nextMenu && nextMenu !== 'all') next.set('menu', nextMenu);
+    else next.delete('menu');
     setSearchParams(next, { replace: true });
   };
 
+  const updateSearch = (value) => {
+    setSearch(value);
+    syncParams(value, menuFilter);
+  };
+
+  const updateMenuFilter = (value) => {
+    setMenuFilter(value);
+    syncParams(search, value);
+  };
+
+  const menuOptions = useMemo(() => {
+    const names = new Set(DEFAULT_MENU_NAMES);
+    categories.forEach((cat) => names.add(resolveCategoryMenuName(cat)));
+    return Array.from(names);
+  }, [categories]);
+
   const filteredCategories = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return categories;
     return categories.filter((cat) => {
-      const menu = resolveCategoryMenuName(cat).toLowerCase();
+      const menu = resolveCategoryMenuName(cat);
+      if (menuFilter !== 'all' && menu !== menuFilter) return false;
+      if (!q) return true;
       return (
         String(cat.name || '').toLowerCase().includes(q) ||
         String(cat.description || '').toLowerCase().includes(q) ||
-        menu.includes(q)
+        menu.toLowerCase().includes(q)
       );
     });
-  }, [categories, search]);
+  }, [categories, search, menuFilter]);
+
+  const groupedCategories = useMemo(() => {
+    const order = [];
+    const map = new Map();
+    filteredCategories.forEach((cat) => {
+      const menu = resolveCategoryMenuName(cat);
+      if (!map.has(menu)) {
+        map.set(menu, []);
+        order.push(menu);
+      }
+      map.get(menu).push(cat);
+    });
+    return order.map((menuName) => ({
+      menuName,
+      categories: map.get(menuName),
+    }));
+  }, [filteredCategories]);
 
   const loadCategories = async () => {
     try {
@@ -81,19 +122,37 @@ const Categories = () => {
     loadCategories();
   }, []);
 
+  useEffect(() => {
+    if (!menuSelectOpen && !statusSelectOpen) return;
+    const onPointerDown = (e) => {
+      if (menuSelectOpen && !menuSelectRef.current?.contains(e.target)) {
+        setMenuSelectOpen(false);
+      }
+      if (statusSelectOpen && !statusSelectRef.current?.contains(e.target)) {
+        setStatusSelectOpen(false);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setMenuSelectOpen(false);
+      setStatusSelectOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuSelectOpen, statusSelectOpen]);
+
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingCategory(null);
     setFormData(emptyForm);
     setSaving(false);
+    setMenuSelectOpen(false);
+    setStatusSelectOpen(false);
   };
-
-  const existingMenuNames = Array.from(
-    new Set([
-      ...DEFAULT_MENU_NAMES,
-      ...categories.map((cat) => resolveCategoryMenuName(cat)),
-    ])
-  );
 
   const handleOpenModal = (category = null) => {
     if (category) {
@@ -107,7 +166,10 @@ const Categories = () => {
       });
     } else {
       setEditingCategory(null);
-      setFormData({ ...emptyForm });
+      setFormData({
+        ...emptyForm,
+        menuName: menuFilter !== 'all' ? menuFilter : 'Shop by Category',
+      });
     }
     setIsModalOpen(true);
   };
@@ -139,6 +201,7 @@ const Categories = () => {
       name,
       description: String(formData.description || '').trim(),
       menuName: String(formData.menuName || '').trim() || 'Shop by Category',
+      status: formData.status === 'Inactive' ? 'Inactive' : 'Active',
     };
 
     try {
@@ -149,10 +212,12 @@ const Categories = () => {
         closeModal();
       } else {
         await createCategoryApi(payload);
-        toast.success(`"${name}" category added`);
-        setFormData({ ...emptyForm });
+        toast.success(`"${name}" added — it will show on the website navbar.`);
+        setFormData({
+          ...emptyForm,
+          menuName: payload.menuName,
+        });
         setEditingCategory(null);
-        // Keep modal open so another different category can be added immediately.
       }
       await loadCategories();
       notifyCategoriesChanged();
@@ -163,10 +228,32 @@ const Categories = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!(await confirmToast('Are you sure you want to delete this category?'))) return;
+  const handleToggleStatus = async (cat) => {
+    const next = cat.status === 'Inactive' ? 'Active' : 'Inactive';
     try {
-      await deleteCategoryApi(id);
+      await updateCategoryApi(cat._id, { status: next });
+      toast.success(
+        next === 'Inactive'
+          ? `"${cat.name}" hidden from website navbar.`
+          : `"${cat.name}" shown on website navbar.`
+      );
+      await loadCategories();
+      notifyCategoriesChanged();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not update status.');
+    }
+  };
+
+  const handleDelete = async (cat) => {
+    if (
+      !(await confirmToast(
+        `Delete category "${cat.name}"?\nIt will be removed from the website navbar.`
+      ))
+    ) {
+      return;
+    }
+    try {
+      await deleteCategoryApi(cat._id);
       toast.success('Category deleted');
       loadCategories();
       notifyCategoriesChanged();
@@ -179,9 +266,11 @@ const Categories = () => {
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Manage Antique Categories</h1>
+          <h1 className="page-title">Categories</h1>
           <p className="page-subtitle">
-            Category name is required. Type any menu name — new names create a new menu section.
+            Add, edit or delete categories for the homepage navbar — under{' '}
+            <strong>Shop by Category</strong> or <strong>Shop by Occasion</strong>.
+            Active categories appear on the live website.
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => handleOpenModal()}>
@@ -189,7 +278,7 @@ const Categories = () => {
         </button>
       </div>
 
-      <div className="filter-bar">
+      <div className="filter-bar categories-filter-bar">
         <div className="search-box search-box--grow">
           <Search size={18} />
           <input
@@ -200,67 +289,136 @@ const Categories = () => {
             aria-label="Search categories"
           />
         </div>
+        <div className="categories-menu-chips" role="tablist" aria-label="Filter by menu">
+          <button
+            type="button"
+            className={`categories-menu-chip${menuFilter === 'all' ? ' is-active' : ''}`}
+            onClick={() => updateMenuFilter('all')}
+          >
+            All ({categories.length})
+          </button>
+          {menuOptions.map((menu) => {
+            const count = categories.filter((c) => resolveCategoryMenuName(c) === menu).length;
+            return (
+              <button
+                key={menu}
+                type="button"
+                className={`categories-menu-chip${menuFilter === menu ? ' is-active' : ''}`}
+                onClick={() => updateMenuFilter(menu)}
+              >
+                {menu} ({count})
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="categories-grid">
-        {filteredCategories.map((cat) => (
-          <div key={cat._id} className="stat-card category-admin-card">
-            <img
-              src={mediaUrl(cat.image) || ''}
-              alt={cat.name}
-              className="category-admin-card__image"
-            />
-            <div className="category-admin-card__header">
-              <h3 className="category-admin-card__title">{cat.name}</h3>
-              <span className={`badge badge-${String(cat.status || 'active').toLowerCase()}`}>
-                {cat.status}
-              </span>
+      {loading && <p className="categories-empty">Loading categories…</p>}
+
+      {!loading &&
+        groupedCategories.map((section) => (
+          <section key={section.menuName} className="categories-section">
+            <div className="categories-section__head">
+              <h2>{section.menuName}</h2>
+              <p>
+                {section.menuName === 'Shop by Category'
+                  ? 'Shown under Collections → Shop by Category on the website.'
+                  : section.menuName === 'Shop by Occasion'
+                    ? 'Shown under Collections → Shop by Occasion on the website.'
+                    : `Shown as a menu section named “${section.menuName}” on the website.`}
+              </p>
             </div>
-            <p className="category-admin-card__group">{resolveCategoryMenuName(cat)}</p>
-            <p className="category-admin-card__desc">
-              {cat.description || 'No description provided'}
-            </p>
-            <div className="category-admin-card__footer">
-              <span className="category-admin-card__count">{cat.productCount || 0} Products</span>
-              <div className="category-admin-card__actions">
-                <button
-                  type="button"
-                  className="btn-icon"
-                  onClick={() => setViewingCategory(cat)}
-                  aria-label={`View ${cat.name}`}
-                  title="View"
-                >
-                  <Eye size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="btn-icon"
-                  onClick={() => handleOpenModal(cat)}
-                  aria-label={`Edit ${cat.name}`}
-                  title="Edit"
-                >
-                  <Edit2 size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="btn-icon btn-icon--danger"
-                  onClick={() => handleDelete(cat._id)}
-                  aria-label={`Delete ${cat.name}`}
-                  title="Delete"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
+            <div className="categories-grid">
+              {section.categories.map((cat) => {
+                const inactive = cat.status === 'Inactive';
+                return (
+                  <div
+                    key={cat._id}
+                    className={`stat-card category-admin-card${inactive ? ' is-inactive' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="category-admin-card__media"
+                      onClick={() => setViewingCategory(cat)}
+                      aria-label={`Preview ${cat.name}`}
+                    >
+                      {cat.image ? (
+                        <img
+                          src={mediaUrl(cat.image) || ''}
+                          alt=""
+                          className="category-admin-card__image"
+                        />
+                      ) : (
+                        <div className="category-admin-card__image category-admin-card__image--empty">
+                          No image
+                        </div>
+                      )}
+                    </button>
+                    <div className="category-admin-card__header">
+                      <h3 className="category-admin-card__title">{cat.name}</h3>
+                      <span
+                        className={`badge badge-${String(cat.status || 'active').toLowerCase()}`}
+                      >
+                        {cat.status || 'Active'}
+                      </span>
+                    </div>
+                    <p className="category-admin-card__group">{resolveCategoryMenuName(cat)}</p>
+                    <p className="category-admin-card__desc">
+                      {cat.description || 'No description provided'}
+                    </p>
+                    <div className="category-admin-card__footer">
+                      <span className="category-admin-card__count">
+                        {cat.productCount || 0} Products
+                      </span>
+                      <div className="category-admin-card__actions">
+                        <button
+                          type="button"
+                          className="btn-icon"
+                          onClick={() => handleToggleStatus(cat)}
+                          aria-label={inactive ? `Show ${cat.name}` : `Hide ${cat.name}`}
+                          title={inactive ? 'Show on website' : 'Hide from website'}
+                        >
+                          {inactive ? <Eye size={16} /> : <EyeOff size={16} />}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-icon"
+                          onClick={() => handleOpenModal(cat)}
+                          aria-label={`Edit ${cat.name}`}
+                          title="Edit"
+                        >
+                          <Edit2 size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-icon btn-icon--danger"
+                          onClick={() => handleDelete(cat)}
+                          aria-label={`Delete ${cat.name}`}
+                          title="Delete"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          </div>
+          </section>
         ))}
-        {!loading && categories.length === 0 && (
-          <p className="categories-empty">No categories yet. Click Add Category to create one.</p>
-        )}
-        {!loading && categories.length > 0 && filteredCategories.length === 0 && (
-          <p className="categories-empty">No categories matched “{search.trim()}”.</p>
-        )}
-      </div>
+
+      {!loading && categories.length === 0 && (
+        <p className="categories-empty">
+          No categories yet. Click <strong>Add Category</strong> to create one for the navbar.
+        </p>
+      )}
+      {!loading && categories.length > 0 && filteredCategories.length === 0 && (
+        <p className="categories-empty">
+          No categories matched
+          {search.trim() ? ` “${search.trim()}”` : ''}
+          {menuFilter !== 'all' ? ` in “${menuFilter}”` : ''}.
+        </p>
+      )}
 
       <Modal
         isOpen={!!viewingCategory}
@@ -335,29 +493,117 @@ const Categories = () => {
               className="form-control"
               required
               autoFocus
-              placeholder="e.g. Temple Sets, Anklets, Kids Wear"
+              placeholder="e.g. Rings, Anklets, Temple Sets"
               value={formData.name}
               onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
             />
-            <p className="form-hint">Only category name is required. Duplicates are not allowed.</p>
+            <p className="form-hint">This name appears in the website navbar. Duplicates are not allowed.</p>
           </div>
+
           <div className="form-group">
-            <label htmlFor="category-menu-name">Menu name</label>
+            <label>Navbar menu</label>
+            <div className="theme-select" ref={menuSelectRef}>
+              <button
+                type="button"
+                className={`theme-select__trigger${menuSelectOpen ? ' is-open' : ''}`}
+                aria-haspopup="listbox"
+                aria-expanded={menuSelectOpen}
+                onClick={() => {
+                  setMenuSelectOpen((open) => !open);
+                  setStatusSelectOpen(false);
+                }}
+              >
+                <span>{formData.menuName || 'Shop by Category'}</span>
+                <ChevronDown size={16} aria-hidden="true" />
+              </button>
+              {menuSelectOpen && (
+                <ul className="theme-select__menu" role="listbox" aria-label="Navbar menu">
+                  {menuOptions.map((menu) => {
+                    const active = formData.menuName === menu;
+                    return (
+                      <li key={menu} role="option" aria-selected={active}>
+                        <button
+                          type="button"
+                          className={`theme-select__option${active ? ' is-active' : ''}`}
+                          onClick={() => {
+                            setFormData((prev) => ({ ...prev, menuName: menu }));
+                            setMenuSelectOpen(false);
+                          }}
+                        >
+                          {menu}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
             <input
-              id="category-menu-name"
               type="text"
-              className="form-control"
-              list="category-menu-name-options"
-              placeholder="Type a menu name, e.g. Shop by Occasion / Kids Wear"
-              value={formData.menuName}
-              onChange={(e) => setFormData((prev) => ({ ...prev, menuName: e.target.value }))}
+              className="form-control categories-menu-custom"
+              placeholder="Or type a new menu name…"
+              value={menuOptions.includes(formData.menuName) ? '' : formData.menuName}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  menuName: e.target.value || 'Shop by Category',
+                }))
+              }
+              aria-label="Custom navbar menu name"
             />
-            <datalist id="category-menu-name-options">
-              {existingMenuNames.map((menu) => (
-                <option key={menu} value={menu} />
-              ))}
-            </datalist>
+            <p className="form-hint">
+              Choose <strong>Shop by Category</strong> or <strong>Shop by Occasion</strong>, or
+              type a new menu name below the list.
+            </p>
           </div>
+
+          <div className="form-group">
+            <label>Status</label>
+            <div className="theme-select" ref={statusSelectRef}>
+              <button
+                type="button"
+                className={`theme-select__trigger${statusSelectOpen ? ' is-open' : ''}`}
+                aria-haspopup="listbox"
+                aria-expanded={statusSelectOpen}
+                onClick={() => {
+                  setStatusSelectOpen((open) => !open);
+                  setMenuSelectOpen(false);
+                }}
+              >
+                <span>
+                  {formData.status === 'Inactive'
+                    ? 'Inactive — hide from website'
+                    : 'Active — show on website'}
+                </span>
+                <ChevronDown size={16} aria-hidden="true" />
+              </button>
+              {statusSelectOpen && (
+                <ul className="theme-select__menu" role="listbox" aria-label="Status">
+                  {[
+                    { value: 'Active', label: 'Active — show on website' },
+                    { value: 'Inactive', label: 'Inactive — hide from website' },
+                  ].map((item) => {
+                    const active = formData.status === item.value;
+                    return (
+                      <li key={item.value} role="option" aria-selected={active}>
+                        <button
+                          type="button"
+                          className={`theme-select__option${active ? ' is-active' : ''}`}
+                          onClick={() => {
+                            setFormData((prev) => ({ ...prev, status: item.value }));
+                            setStatusSelectOpen(false);
+                          }}
+                        >
+                          {item.label}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </div>
+
           <div className="form-group">
             <label htmlFor="category-description">Description (optional)</label>
             <textarea
@@ -369,6 +615,7 @@ const Categories = () => {
               onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
             />
           </div>
+
           <div className="form-group">
             <label>Category Image (optional)</label>
             <div
@@ -391,9 +638,14 @@ const Categories = () => {
               />
             </div>
             {formData.image && (
-              <img src={formData.image} alt="preview" className="category-form-preview" />
+              <img
+                src={mediaUrl(formData.image) || formData.image}
+                alt="preview"
+                className="category-form-preview"
+              />
             )}
           </div>
+
           <div className="modal-actions">
             <button type="button" className="btn btn-secondary" onClick={closeModal} disabled={saving}>
               {editingCategory ? 'Cancel' : 'Done'}

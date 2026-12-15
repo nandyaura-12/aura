@@ -90,8 +90,12 @@ const Products = () => {
     setSearchParams(next, { replace: true });
   };
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
+  const [formCategoryOpen, setFormCategoryOpen] = useState(false);
+  const [formRingTypeOpen, setFormRingTypeOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const categoryMenuRef = useRef(null);
+  const formCategoryRef = useRef(null);
+  const formRingTypeRef = useRef(null);
 
   // Sidebar / dropdown: ?category=… or ?filter=just-arrived|best-sellers
   useEffect(() => {
@@ -121,12 +125,23 @@ const Products = () => {
   };
 
   useEffect(() => {
-    if (!categoryMenuOpen) return;
+    if (!categoryMenuOpen && !formCategoryOpen && !formRingTypeOpen) return;
     const onPointerDown = (e) => {
-      if (!categoryMenuRef.current?.contains(e.target)) setCategoryMenuOpen(false);
+      if (categoryMenuOpen && !categoryMenuRef.current?.contains(e.target)) {
+        setCategoryMenuOpen(false);
+      }
+      if (formCategoryOpen && !formCategoryRef.current?.contains(e.target)) {
+        setFormCategoryOpen(false);
+      }
+      if (formRingTypeOpen && !formRingTypeRef.current?.contains(e.target)) {
+        setFormRingTypeOpen(false);
+      }
     };
     const onKey = (e) => {
-      if (e.key === 'Escape') setCategoryMenuOpen(false);
+      if (e.key !== 'Escape') return;
+      setCategoryMenuOpen(false);
+      setFormCategoryOpen(false);
+      setFormRingTypeOpen(false);
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKey);
@@ -134,7 +149,7 @@ const Products = () => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [categoryMenuOpen]);
+  }, [categoryMenuOpen, formCategoryOpen, formRingTypeOpen]);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
@@ -252,7 +267,15 @@ const Products = () => {
     }
     setShowNewCategory(false);
     setNewCategory({ name: '', menuName: 'Shop by Category' });
+    setFormCategoryOpen(false);
+    setFormRingTypeOpen(false);
     setIsModalOpen(true);
+  };
+
+  const closeProductModal = () => {
+    setIsModalOpen(false);
+    setFormCategoryOpen(false);
+    setFormRingTypeOpen(false);
   };
 
   const handleCreateCategoryInline = async () => {
@@ -324,7 +347,7 @@ const Products = () => {
       } else {
         await createProductApi(payload);
       }
-      setIsModalOpen(false);
+      closeProductModal();
       toast.success(editingProduct ? 'Antique piece updated successfully' : 'Antique piece added successfully');
       loadData();
     } catch (err) {
@@ -643,7 +666,7 @@ const Products = () => {
 
       <Modal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={closeProductModal}
         title={editingProduct ? 'Edit Antique Piece' : 'Add New Antique Piece'}
       >
         <form onSubmit={handleSubmit}>
@@ -662,17 +685,42 @@ const Products = () => {
           <div className="form-row">
             <div className="form-group">
               <label>Collection / Category</label>
-              <select
-                className="form-control"
-                value={formData.category}
-                onChange={(e) => applyCategoryToForm(e.target.value)}
-              >
-                {categories.map((cat) => (
-                  <option key={cat._id || cat.name} value={cat.name}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
+              <div className="theme-select" ref={formCategoryRef}>
+                <button
+                  type="button"
+                  className={`theme-select__trigger${formCategoryOpen ? ' is-open' : ''}`}
+                  aria-haspopup="listbox"
+                  aria-expanded={formCategoryOpen}
+                  onClick={() => {
+                    setFormCategoryOpen((open) => !open);
+                    setFormRingTypeOpen(false);
+                  }}
+                >
+                  <span>{formData.category || 'Select category'}</span>
+                  <ChevronDown size={16} aria-hidden="true" />
+                </button>
+                {formCategoryOpen && (
+                  <ul className="theme-select__menu" role="listbox" aria-label="Collection / Category">
+                    {categories.map((cat) => {
+                      const active = formData.category === cat.name;
+                      return (
+                        <li key={cat._id || cat.name} role="option" aria-selected={active}>
+                          <button
+                            type="button"
+                            className={`theme-select__option${active ? ' is-active' : ''}`}
+                            onClick={() => {
+                              applyCategoryToForm(cat.name);
+                              setFormCategoryOpen(false);
+                            }}
+                          >
+                            {cat.name}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
               <button
                 type="button"
                 className="product-add-category-toggle"
@@ -684,19 +732,42 @@ const Products = () => {
             {formIsRings && (
               <div className="form-group">
                 <label>Ring Type</label>
-                <select
-                  className="form-control"
-                  required
-                  value={formData.ringType}
-                  onChange={(e) => setFormData({ ...formData, ringType: e.target.value })}
-                >
-                  <option value="">Select ring type</option>
-                  {RING_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {type}
-                    </option>
-                  ))}
-                </select>
+                <div className="theme-select" ref={formRingTypeRef}>
+                  <button
+                    type="button"
+                    className={`theme-select__trigger${formRingTypeOpen ? ' is-open' : ''}`}
+                    aria-haspopup="listbox"
+                    aria-expanded={formRingTypeOpen}
+                    onClick={() => {
+                      setFormRingTypeOpen((open) => !open);
+                      setFormCategoryOpen(false);
+                    }}
+                  >
+                    <span>{formData.ringType || 'Select ring type'}</span>
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </button>
+                  {formRingTypeOpen && (
+                    <ul className="theme-select__menu" role="listbox" aria-label="Ring Type">
+                      {RING_TYPES.map((type) => {
+                        const active = formData.ringType === type;
+                        return (
+                          <li key={type} role="option" aria-selected={active}>
+                            <button
+                              type="button"
+                              className={`theme-select__option${active ? ' is-active' : ''}`}
+                              onClick={() => {
+                                setFormData({ ...formData, ringType: type });
+                                setFormRingTypeOpen(false);
+                              }}
+                            >
+                              {type}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -830,7 +901,7 @@ const Products = () => {
           </div>
 
           <div className="modal-actions">
-            <button type="button" className="btn btn-secondary" onClick={() => setIsModalOpen(false)}>
+            <button type="button" className="btn btn-secondary" onClick={closeProductModal}>
               Cancel
             </button>
             <button type="submit" className="btn btn-primary">

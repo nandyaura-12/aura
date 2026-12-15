@@ -280,7 +280,7 @@ const Sidebar = ({ expanded, onToggle, onSetExpanded, dragWidth, setDragWidth, h
                 end
                 className={({ isActive }) => `nav-subitem ${isActive ? 'active' : ''}`}
               >
-                All Collections
+                Categories
               </NavLink>
               <Link
                 to="/admin/products?filter=just-arrived"

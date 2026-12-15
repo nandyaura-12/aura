@@ -123,7 +123,8 @@
 .badge-cancelled,
 .badge-blocked,
 .badge-failed,
-.badge-out-of-stock {
+.badge-out-of-stock,
+.badge-inactive {
   background: var(--status-cancelled-bg);
   color: var(--status-cancelled);
 }
@@ -243,6 +244,89 @@ select.form-control option:checked,
 select.filter-select option:checked {
   background: var(--olive);
   color: #fff;
+}
+
+/* Themed select — olive highlight instead of browser blue */
+.theme-select {
+  position: relative;
+  width: 100%;
+}
+
+.theme-select__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+
+.theme-select__trigger:hover,
+.theme-select__trigger.is-open,
+.theme-select__trigger:focus-visible {
+  border-color: var(--olive);
+  box-shadow: 0 0 0 3px rgba(61, 67, 30, 0.08);
+}
+
+.theme-select__trigger svg {
+  flex-shrink: 0;
+  color: var(--olive-soft, #6b7340);
+  transition: transform 0.2s ease;
+}
+
+.theme-select__trigger.is-open svg {
+  transform: rotate(180deg);
+}
+
+.theme-select__menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  background: var(--cream, #f9f7f2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 28px rgba(26, 26, 20, 0.12);
+}
+
+.theme-select__option {
+  display: block;
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.theme-select__option:hover {
+  background: rgba(61, 67, 30, 0.1);
+  color: var(--olive);
+}
+
+.theme-select__option.is-active {
+  background: var(--olive);
+  color: #fff;
+  font-weight: 600;
 }
 
 .form-row {
