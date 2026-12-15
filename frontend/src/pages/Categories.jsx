@@ -71,7 +71,8 @@ const Categories = () => {
   const menuOptions = useMemo(() => {
     const names = new Set(DEFAULT_MENU_NAMES);
     categories.forEach((cat) => names.add(resolveCategoryMenuName(cat)));
-    return Array.from(names);
+    // Drop blank / invisible labels so filter chips never render empty.
+    return Array.from(names).filter((name) => String(name || '').trim().length > 0);
   }, [categories]);
 
   const filteredCategories = useMemo(() => {
