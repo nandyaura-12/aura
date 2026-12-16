@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { getAdminToken, logoutAdmin, setAdminToken } from '../data/adminAuth';
+import { clearUser, getCustomerToken } from '../data/userAuth';
 
 // Local: Vite proxies `/api` → backend. Production: set VITE_API_URL (e.g. https://api.YOUR_DOMAIN/api)
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -18,6 +20,104 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+api.interceptors.request.use((config) => {
+  config.headers = config.headers || {};
+  const customerToken = getCustomerToken();
+  const adminToken = getAdminToken();
+  // Customer token on Authorization; admin on X-Admin-Authorization so roles never collide.
+  if (customerToken) {
+    config.headers.Authorization = `Bearer ${customerToken}`;
+    config.__auraCustomerAuth = true;
+  }
+  if (adminToken) {
+    config.headers['X-Admin-Authorization'] = `Bearer ${adminToken}`;
+    config.__auraAdminAuth = true;
+    // Admin-only calls without a customer session still use Authorization.
+    if (!customerToken) {
+      config.headers.Authorization = `Bearer ${adminToken}`;
+    }
+  }
+  return config;
+});
+
+const isCustomerAuthFailureMessage = (message = '') => {
+  const msg = String(message).toLowerCase();
+  return (
+    msg.includes('customer authentication') ||
+    msg.includes('customer session') ||
+    msg.includes('customer token') ||
+    msg.includes('invalid customer') ||
+    msg.includes('sign in again') ||
+    msg.includes('session expired')
+  );
+};
+
+const isAdminAuthFailureMessage = (message = '') => {
+  const msg = String(message).toLowerCase();
+  return (
+    msg.includes('admin authentication') ||
+    msg.includes('admin session') ||
+    msg.includes('admin token') ||
+    msg.includes('invalid admin') ||
+    msg.includes('sign in again') ||
+    msg.includes('session expired')
+  );
+};
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const config = error?.config || {};
+    const url = String(config.url || '');
+    const message = error?.response?.data?.message || '';
+    const onAdmin =
+      typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+    const isAdminAuthCall = url.includes('/admin/login');
+    const isCustomerAuthCall =
+      url.includes('/customers/login') ||
+      url.includes('/customers/register') ||
+      url.includes('/customers/google');
+
+    // Admin: only clear when this request carried an admin token and auth failed on admin UI.
+    if (
+      status === 401 &&
+      !isAdminAuthCall &&
+      config.__auraAdminAuth &&
+      onAdmin &&
+      isAdminAuthFailureMessage(message)
+    ) {
+      logoutAdmin();
+      window.location.assign('/admin/login');
+    }
+
+    // Customer: only clear when this request carried a customer token and the server
+    // rejected that customer auth (not unrelated 401s on public/admin endpoints).
+    if (
+      status === 401 &&
+      !isCustomerAuthCall &&
+      config.__auraCustomerAuth &&
+      !onAdmin &&
+      isCustomerAuthFailureMessage(message)
+    ) {
+      clearUser();
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+// Admin auth API
+export const adminLoginApi = (email, password) =>
+  api.post(`/admin/login`, { email, password });
+export const adminMeApi = () => api.get(`/admin/me`);
+export const adminChangePasswordApi = (currentPassword, nextPassword) =>
+  api.put(`/admin/password`, { currentPassword, nextPassword });
+export const adminChangeEmailApi = (currentPassword, nextEmail) =>
+  api.put(`/admin/email`, { currentPassword, nextEmail });
+
+export const persistAdminApiToken = (token) => setAdminToken(token);
 
 // Products API
 export const fetchProducts = (search = '', category = '') =>
@@ -67,7 +167,8 @@ export const deleteOfferApi = (id) => api.delete(`/offers/${id}`);
 export const registerUserApi = (userData) => api.post(`/customers/register`, userData);
 export const loginUserApi = (credentials) => api.post(`/customers/login`, credentials);
 export const googleLoginApi = (payload) => api.post(`/customers/google`, payload);
-export const fetchMyOrders = (email) => api.get(`/orders`, { params: { email } });
+/** Authenticated customer orders — uses Bearer customer token (GET /orders/me). */
+export const fetchMyOrders = () => api.get(`/orders/me`);
 
 // Reviews (signed-in + Delivered order required to create)
 export const fetchProductReviewsApi = (idOrSlug) =>
@@ -92,8 +193,61 @@ export const reorderFaqsApi = (ids) => api.put(`/faqs/reorder`, { ids }, FAQ_TIM
 export const deleteFaqApi = (id) => api.delete(`/faqs/${id}`, FAQ_TIMEOUT);
 
 // Reports API (Customized date range & product based)
-export const fetchReports = (startDate = '', endDate = '', productId = '') =>
-  api.get(`/reports`, { params: { startDate, endDate, productId } });
+export const fetchReports = (startDate = '', endDate = '', productId = '', preset = '') =>
+  api.get(`/reports`, {
+    params: {
+      ...(startDate ? { startDate } : {}),
+      ...(endDate ? { endDate } : {}),
+      ...(productId ? { productId } : {}),
+      ...(preset ? { preset } : {}),
+    },
+  });
+
+// Inventory (admin)
+export const fetchInventoryApi = () => api.get(`/inventory`);
+export const updateInventorySettingsApi = (data) => api.put(`/inventory/settings`, data);
+export const adjustInventoryApi = (data) => api.post(`/inventory/adjust`, data);
+export const fetchInventoryMovementsApi = (params = {}) =>
+  api.get(`/inventory/movements`, { params });
+export const fetchDeadStockApi = (days = 90) =>
+  api.get(`/inventory/dead-stock`, { params: { days } });
+
+// Payments admin
+export const fetchAdminPaymentsApi = (status = 'All', params = {}) =>
+  api.get(`/payments/admin`, { params: { status, ...params } });
+export const reconcileAdminPaymentApi = (orderId) =>
+  api.post(`/payments/admin/${encodeURIComponent(orderId)}/reconcile`);
+
+// Restock notifications
+export const restockSubscribeApi = (email, productId) =>
+  api.post(`/restock/subscribe`, { email, productId });
+export const fetchRestockSubscriptionsApi = () => api.get(`/restock/subscriptions`);
+
+// Shop the Look
+export const fetchProductLookApi = (idOrSlug) =>
+  api.get(`/products/${encodeURIComponent(idOrSlug)}/look`);
+
+/**
+ * Download admin CSV export with Bearer auth (blob). Types: orders, payments, inventory, etc.
+ */
+export const downloadAdminExport = async (type, params = {}) => {
+  const response = await api.get(`/exports/${encodeURIComponent(type)}`, {
+    params,
+    responseType: 'blob',
+  });
+  const disposition = response.headers['content-disposition'] || '';
+  const match = /filename\*?=(?:UTF-8'')?["']?([^"';]+)/i.exec(disposition);
+  const filename = match ? decodeURIComponent(match[1].trim()) : `aura-${type}.csv`;
+  const blob = new Blob([response.data], {
+    type: response.headers['content-type'] || 'text/csv;charset=utf-8',
+  });
+  const url = window.URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  window.URL.revokeObjectURL(url);
+};
 
 // Upload API
 export const uploadImageApi = (file) => {

@@ -22,13 +22,26 @@ const orderSchema = new mongoose.Schema(
     paymentStatus: { type: String, enum: ['Paid', 'Pending', 'Failed', 'Refunded'], default: 'Pending' },
     orderStatus: {
       type: String,
-      enum: ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'],
+      // On Hold = paid but stock could not be allocated (manual reconciliation)
+      enum: ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'On Hold'],
       default: 'Pending',
     },
     paymentMethod: { type: String, default: 'Cashfree' },
     shippingAddress: { type: String, required: true },
     cashfreeOrderId: { type: String, default: '' },
     paymentSessionId: { type: String, default: '' },
+    // Stock lifecycle (Phase 1A): reserve at session → commit on paid → release on fail/cancel
+    stockReserved: { type: Boolean, default: false },
+    stockCommitted: { type: Boolean, default: false },
+    stockReleased: { type: Boolean, default: false },
+    stockReleaseInProgress: { type: Boolean, default: false },
+    stockIssue: { type: String, default: '' },
+    cartSignature: { type: String, default: '' },
+    /** Set when expiry job claims this Pending reservation (concurrency lock). */
+    stockExpiryClaimedAt: { type: Date, default: null },
+    /** First time expiry job observed Cashfree order_status=EXPIRED (TTL grace start). */
+    stockCfExpiredAt: { type: Date, default: null },
+    lastPaymentSource: { type: String, default: '' },
   },
   { timestamps: true }
 );

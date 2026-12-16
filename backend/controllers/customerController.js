@@ -2,6 +2,7 @@ import { OAuth2Client } from 'google-auth-library';
 import Customer from '../models/Customer.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { validatePassword } from '../utils/passwordValidation.js';
+import { issueCustomerToken } from '../utils/customerToken.js';
 
 const getGoogleClient = () =>
   new OAuth2Client(process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID);
@@ -19,6 +20,15 @@ const publicCustomer = (customer) => ({
   createdAt: customer.createdAt,
 });
 
+const withAccessToken = (customer) => ({
+  ...publicCustomer(customer),
+  token: issueCustomerToken({
+    email: customer.email,
+    customerId: String(customer._id),
+    tokenVersion: customer.tokenVersion || 0,
+  }),
+});
+
 const upsertGoogleCustomer = async ({ googleId, email, name }) => {
   let customer =
     (googleId && (await Customer.findOne({ googleId }))) ||
@@ -31,7 +41,8 @@ const upsertGoogleCustomer = async ({ googleId, email, name }) => {
       throw err;
     }
     customer.googleId = googleId || customer.googleId;
-    customer.authProvider = customer.authProvider === 'local' && customer.passwordHash ? customer.authProvider : 'google';
+    customer.authProvider =
+      customer.authProvider === 'local' && customer.passwordHash ? customer.authProvider : 'google';
     if (name && !customer.name) customer.name = name;
     if (name && customer.authProvider === 'google') customer.name = name;
     return customer.save();
@@ -68,13 +79,12 @@ export const registerCustomer = async (req, res) => {
     }
 
     if (existing) {
-      // Checkout-created customer (no password yet) — let them claim the account.
       existing.name = name;
       if (phone) existing.phone = phone;
       existing.passwordHash = hashPassword(password);
       existing.status = 'Active';
       const saved = await existing.save();
-      return res.status(200).json(publicCustomer(saved));
+      return res.status(200).json(withAccessToken(saved));
     }
 
     const customer = await Customer.create({
@@ -83,7 +93,7 @@ export const registerCustomer = async (req, res) => {
       phone,
       passwordHash: hashPassword(password),
     });
-    res.status(201).json(publicCustomer(customer));
+    res.status(201).json(withAccessToken(customer));
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
@@ -103,7 +113,7 @@ export const loginCustomer = async (req, res) => {
     if (customer.status === 'Blocked') {
       return res.status(403).json({ message: 'This account is blocked. Please contact us.' });
     }
-    res.json(publicCustomer(customer));
+    res.json(withAccessToken(customer));
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
@@ -162,7 +172,7 @@ export const googleLoginCustomer = async (req, res) => {
     }
 
     const customer = await upsertGoogleCustomer({ googleId, email, name });
-    res.json(publicCustomer(customer));
+    res.json(withAccessToken(customer));
   } catch (error) {
     const status = error.status || 400;
     res.status(status).json({ message: error.message || 'Google sign-in failed.' });
@@ -203,6 +213,10 @@ export const updateCustomerStatus = async (req, res) => {
     if (!customer) return res.status(404).json({ message: 'Customer not found' });
 
     customer.status = status;
+    // Invalidate customer sessions when blocked
+    if (status === 'Blocked') {
+      customer.tokenVersion = (customer.tokenVersion || 0) + 1;
+    }
     const updatedCustomer = await customer.save();
     res.json(publicCustomer(updatedCustomer));
   } catch (error) {

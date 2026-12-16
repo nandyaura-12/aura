@@ -24,12 +24,18 @@ const Account = () => {
       return;
     }
     let cancelled = false;
-    fetchMyOrders(user.email)
+    fetchMyOrders()
       .then((res) => {
         if (!cancelled) setOrders(res.data || []);
       })
-      .catch(() => {
-        if (!cancelled) toast.error('Could not load your buying history.');
+      .catch((err) => {
+        if (!cancelled) {
+          toast.error(err?.response?.data?.message || 'Could not load your buying history.');
+          if (err?.response?.status === 401) {
+            clearUser();
+            navigate('/login', { replace: true });
+          }
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

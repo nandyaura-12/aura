@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock } from 'lucide-react';
 import {
+  completeAdminLogin,
   getAdminEmail,
   isAdminLoggedIn,
-  isCustomAdminPassword,
-  loginAdmin,
+  showAdminLoginHint,
 } from '../data/adminAuth';
+import { adminLoginApi } from '../services/api';
 import { stripPasswordSpaces } from '../lib/passwordValidation';
 import loginHero from '../assets/auth/login-hero.jpg';
 import '../styles/pages/UserAuth.css';
@@ -19,16 +20,28 @@ const AdminLogin = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const adminEmail = getAdminEmail();
 
   if (isAdminLoggedIn()) return <Navigate to="/admin" replace />;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (loginAdmin(email, password)) {
+    setError('');
+    setSubmitting(true);
+    try {
+      const res = await adminLoginApi(email, password);
+      const token = res.data?.token;
+      if (!token) {
+        setError('Login failed. Please try again.');
+        return;
+      }
+      completeAdminLogin(token, res.data?.email || email);
       navigate(location.state?.from || '/admin', { replace: true });
-    } else {
-      setError('Invalid email or password. Please try again.');
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Invalid email or password. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -94,17 +107,22 @@ const AdminLogin = () => {
 
             {error && <p className="admin-login__error">{error}</p>}
 
-            <button type="submit" className="auth-submit">
-              SIGN IN
+            <button type="submit" className="auth-submit" disabled={submitting}>
+              {submitting ? 'SIGNING IN…' : 'SIGN IN'}
             </button>
           </form>
 
-          {!isCustomAdminPassword() && (
+          {showAdminLoginHint() && (
             <p className="admin-login__hint">
-              Default: <strong>{adminEmail}</strong> / <strong>Aura@123</strong>
+              Dev only: configure backend <code>ADMIN_EMAIL</code> / <code>ADMIN_PASSWORD</code>.
+              {adminEmail ? (
+                <>
+                  <br />
+                  Email placeholder: <strong>{adminEmail}</strong>
+                </>
+              ) : null}
               <br />
-              Override in <code>frontend/.env</code> with <code>VITE_ADMIN_EMAIL</code> and{' '}
-              <code>VITE_ADMIN_PASSWORD</code>.
+              Never embed production passwords in the frontend bundle.
             </p>
           )}
 

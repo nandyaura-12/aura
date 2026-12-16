@@ -6,7 +6,7 @@ import { GoogleOAuthProvider, useGoogleLogin } from '@react-oauth/google';
 import StoreHeader from '../components/store/StoreHeader';
 import StoreFooter from '../components/store/StoreFooter';
 import { loginUserApi, registerUserApi, googleLoginApi } from '../services/api';
-import { loginAdmin } from '../data/adminAuth';
+import { getAdminEmail } from '../data/adminAuth';
 import { storeUser } from '../data/userAuth';
 import { PASSWORD_RULE, stripPasswordSpaces, validatePassword } from '../lib/passwordValidation';
 import loginHero from '../assets/auth/login-hero.jpg';
@@ -135,10 +135,17 @@ const UserLoginInner = () => {
       }
     }
 
-    if (mode === 'login' && loginAdmin(form.email, form.password)) {
-      toast.success('Welcome back, admin!');
-      navigate('/admin');
-      return;
+    // Admin must use /admin/login (API Bearer token). Never set a session-only admin flag here.
+    if (mode === 'login') {
+      const adminEmail = getAdminEmail();
+      if (
+        adminEmail &&
+        String(form.email || '').trim().toLowerCase() === adminEmail
+      ) {
+        toast.info('Admin access uses the admin sign-in page.');
+        navigate('/admin/login', { replace: true });
+        return;
+      }
     }
 
     try {

@@ -7,17 +7,16 @@ import {
   reorderFaqs,
   deleteFaq,
 } from '../controllers/faqController.js';
+import { requireAdmin } from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
-// Storefront
 router.get('/', getPublicFaqs);
 
-// Admin
-router.get('/all', getAllFaqs);
-router.put('/reorder', reorderFaqs);
-router.post('/', createFaq);
-router.put('/:id', updateFaq);
-router.delete('/:id', deleteFaq);
+router.get('/all', requireAdmin, getAllFaqs);
+router.put('/reorder', requireAdmin, reorderFaqs);
+router.post('/', requireAdmin, createFaq);
+router.put('/:id', requireAdmin, updateFaq);
+router.delete('/:id', requireAdmin, deleteFaq);
 
 export default router;

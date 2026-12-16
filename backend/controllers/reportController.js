@@ -1,81 +1,181 @@
 import Order from '../models/Order.js';
-import Product from '../models/Product.js';
 
-// @desc    Get custom date range and product-wise reports
+const startOfDay = (d) => {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  return x;
+};
+
+const endOfDay = (d) => {
+  const x = new Date(d);
+  x.setHours(23, 59, 59, 999);
+  return x;
+};
+
+const resolveDateRange = (req) => {
+  const { startDate, endDate, preset } = req.query;
+  const now = new Date();
+
+  if (preset) {
+    const end = endOfDay(now);
+    let start;
+    switch (String(preset).toLowerCase()) {
+      case 'daily':
+      case 'today':
+        start = startOfDay(now);
+        break;
+      case 'weekly':
+      case 'week':
+        start = startOfDay(new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000));
+        break;
+      case 'monthly':
+      case 'month':
+        start = startOfDay(new Date(now.getFullYear(), now.getMonth(), 1));
+        break;
+      case 'yearly':
+      case 'year':
+        start = startOfDay(new Date(now.getFullYear(), 0, 1));
+        break;
+      default:
+        start = null;
+    }
+    if (start) return { start, end, preset: String(preset).toLowerCase() };
+  }
+
+  if (startDate && endDate) {
+    return { start: startOfDay(startDate), end: endOfDay(endDate), preset: 'custom' };
+  }
+
+  // Default: last 30 days
+  return {
+    start: startOfDay(new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)),
+    end: endOfDay(now),
+    preset: 'custom',
+  };
+};
+
+const itemMatchesProduct = (item, productId) => {
+  if (!productId || productId === 'All') return true;
+  return item.productId === productId || item.productName === productId;
+};
+
+// @desc    Sales / payment reports — Paid revenue only for money metrics
 // @route   GET /api/reports
 export const getReports = async (req, res) => {
   try {
-    const { startDate, endDate, productId } = req.query;
+    const { productId } = req.query;
+    const { start, end, preset } = resolveDateRange(req);
 
-    let dateFilter = {};
-    if (startDate && endDate) {
-      const start = new Date(startDate);
-      start.setHours(0, 0, 0, 0);
-      const end = new Date(endDate);
-      end.setHours(23, 59, 59, 999);
-      dateFilter.createdAt = { $gte: start, $lte: end };
-    }
+    const dateFilter = { createdAt: { $gte: start, $lte: end } };
+    const orders = await Order.find(dateFilter).sort({ createdAt: -1 }).lean();
 
-    // Fetch orders matching date filter
-    const orders = await Order.find(dateFilter).sort({ createdAt: -1 });
+    const paidOrders = orders.filter((o) => o.paymentStatus === 'Paid');
+    const pendingOrders = orders.filter((o) => o.paymentStatus === 'Pending');
+    const failedOrders = orders.filter((o) => o.paymentStatus === 'Failed');
+    const refundedOrders = orders.filter((o) => o.paymentStatus === 'Refunded');
+    const cancelledOrders = orders.filter((o) => o.orderStatus === 'Cancelled');
 
-    // Calculate aggregated metrics
     let totalRevenue = 0;
-    let totalOrders = orders.length;
     let totalUnitsSold = 0;
-
+    let paidOrderCountForFilter = 0;
     const salesByDateMap = {};
     const productSalesMap = {};
-    const categorySalesMap = {};
+    const paymentMethodMap = {};
 
-    orders.forEach((order) => {
-      // Date formatting for trend chart
+    paidOrders.forEach((order) => {
+      let orderHasMatch = !productId || productId === 'All';
       const dateKey = new Date(order.createdAt).toISOString().split('T')[0];
       if (!salesByDateMap[dateKey]) {
         salesByDateMap[dateKey] = { date: dateKey, revenue: 0, ordersCount: 0, units: 0 };
       }
 
+      let orderRevenue = 0;
+      let orderUnits = 0;
+
       order.items.forEach((item) => {
-        // Filter by specific product if selected
-        if (productId && productId !== 'All' && item.productId !== productId && item.productName !== productId) {
-          return;
-        }
+        if (!itemMatchesProduct(item, productId)) return;
+        orderHasMatch = true;
+        const itemTotal = Number(item.price) * Number(item.quantity);
+        if (!Number.isFinite(itemTotal)) return;
+        orderRevenue += itemTotal;
+        orderUnits += Number(item.quantity) || 0;
 
-        const itemTotal = item.price * item.quantity;
-        totalRevenue += itemTotal;
-        totalUnitsSold += item.quantity;
-
-        salesByDateMap[dateKey].revenue += itemTotal;
-        salesByDateMap[dateKey].units += item.quantity;
-
-        // Product stats
         const pName = item.productName || 'Unknown Product';
         if (!productSalesMap[pName]) {
           productSalesMap[pName] = { name: pName, revenue: 0, units: 0, orders: 0 };
         }
         productSalesMap[pName].revenue += itemTotal;
-        productSalesMap[pName].units += item.quantity;
+        productSalesMap[pName].units += Number(item.quantity) || 0;
         productSalesMap[pName].orders += 1;
       });
 
+      if (!orderHasMatch) return;
+
+      // Prefer order.totalAmount when not filtering a single product (includes shipping).
+      const revenueForOrder =
+        !productId || productId === 'All'
+          ? Number(order.totalAmount) || orderRevenue
+          : orderRevenue;
+
+      totalRevenue += revenueForOrder;
+      totalUnitsSold += orderUnits;
+      paidOrderCountForFilter += 1;
+      salesByDateMap[dateKey].revenue += revenueForOrder;
+      salesByDateMap[dateKey].units += orderUnits;
       salesByDateMap[dateKey].ordersCount += 1;
+
+      const method = String(order.paymentMethod || 'Unknown').trim() || 'Unknown';
+      if (!paymentMethodMap[method]) {
+        paymentMethodMap[method] = { method, count: 0, revenue: 0 };
+      }
+      paymentMethodMap[method].count += 1;
+      paymentMethodMap[method].revenue += revenueForOrder;
     });
 
-    // Prepare chart format data
-    const salesTrend = Object.values(salesByDateMap).sort((a, b) => new Date(a.date) - new Date(b.date));
+    // Refund amounts only from actual Refunded paymentStatus records in range
+    const refundAmount = refundedOrders.reduce(
+      (sum, o) => sum + (Number(o.totalAmount) || 0),
+      0
+    );
+
+    const salesTrend = Object.values(salesByDateMap).sort(
+      (a, b) => new Date(a.date) - new Date(b.date)
+    );
     const topProducts = Object.values(productSalesMap).sort((a, b) => b.revenue - a.revenue);
-    const avgOrderValue = totalOrders > 0 ? (totalRevenue / totalOrders).toFixed(2) : 0;
+    const paymentMethods = Object.values(paymentMethodMap).sort((a, b) => b.revenue - a.revenue);
+    const avgOrderValue =
+      paidOrderCountForFilter > 0
+        ? Number((totalRevenue / paidOrderCountForFilter).toFixed(2))
+        : 0;
 
     res.json({
       summary: {
         totalRevenue,
-        totalOrders,
+        grossRevenue: totalRevenue,
+        // Net requires gateway fee data — not available; expose null explicitly.
+        netRevenue: null,
+        netRevenueNote:
+          'Net revenue unavailable: Cashfree settlement fees are not stored in orders.',
+        totalOrders: paidOrderCountForFilter,
         totalUnitsSold,
         avgOrderValue,
+        failedPaymentCount: failedOrders.length,
+        pendingPaymentCount: pendingOrders.length,
+        cancelledOrderCount: cancelledOrders.length,
+        refundAmount,
+        refundCount: refundedOrders.length,
+        allOrdersInRange: orders.length,
       },
+      paymentMethods,
       salesTrend,
       topProducts,
-      matchingOrdersCount: orders.length,
+      matchingOrdersCount: paidOrderCountForFilter,
+      range: {
+        startDate: start.toISOString(),
+        endDate: end.toISOString(),
+        preset,
+      },
+      revenueBasis: 'Paid orders only (paymentStatus === Paid)',
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

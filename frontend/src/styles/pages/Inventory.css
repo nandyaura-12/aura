@@ -1,0 +1,33 @@
+.inventory-dead-stock {
+  margin-top: 1.5rem;
+}
+
+.inventory-adjust-form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 480px;
+}
+
+.inventory-export-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.inventory-section-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  margin: 0 0 0.75rem;
+}
+
+.inventory-preset-threshold {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.inventory-preset-threshold input {
+  width: 5rem;
+}

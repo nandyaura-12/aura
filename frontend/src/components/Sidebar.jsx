@@ -7,6 +7,8 @@ import {
   Users,
   Tag,
   BarChart3,
+  Package,
+  CreditCard,
   Settings,
   Store,
   ChevronDown,
@@ -183,6 +185,8 @@ const Sidebar = ({ expanded, onToggle, onSetExpanded, dragWidth, setDragWidth, h
   const navItems = [
     { path: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { path: '/admin/orders', label: 'Orders & Deliveries', icon: ShoppingBag },
+    { path: '/admin/inventory', label: 'Inventory', icon: Package },
+    { path: '/admin/payments', label: 'Payments', icon: CreditCard },
     { path: '/admin/customers', label: 'Valued Clients', icon: Users },
     { path: '/admin/reviews', label: 'Customer Reviews', icon: MessageSquareQuote },
     { path: '/admin/faqs', label: 'FAQs', icon: HelpCircle },

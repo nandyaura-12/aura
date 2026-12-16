@@ -5,7 +5,9 @@ import { brandLogo } from '../../data/images';
 import { getStoredUser, USER_CHANGED_EVENT } from '../../data/userAuth';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
-import { fetchOffers, fetchCategories, CATEGORIES_CHANGED_EVENT } from '../../services/api';
+import { fetchOffers, fetchCategories, fetchProducts, CATEGORIES_CHANGED_EVENT } from '../../services/api';
+import { suggestProducts } from '../../lib/productSearch';
+import { productPath } from '../../data/catalog';
 import {
   DEFAULT_STORE_SETTINGS,
   getStoreSettings,
@@ -34,7 +36,10 @@ const StoreHeader = () => {
   const [mobileCollectionsOpen, setMobileCollectionsOpen] = useState(false);
   const [menuSections, setMenuSections] = useState(fallbackMenuSections);
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
+  const [catalogProducts, setCatalogProducts] = useState([]);
+  const [suggestOpen, setSuggestOpen] = useState(false);
   const collectionsRef = useRef(null);
+  const searchSuggestRef = useRef(null);
   const headerRef = useRef(null);
   const [banner, setBanner] = useState(() => {
     const settings = getStoreSettings();
@@ -124,6 +129,7 @@ const StoreHeader = () => {
   const submitSearch = (event) => {
     event.preventDefault();
     const q = searchQuery.trim();
+    setSuggestOpen(false);
     setMenuOpen(false);
     setMobileCollectionsOpen(false);
     if (!q) {
@@ -132,6 +138,35 @@ const StoreHeader = () => {
     }
     navigate(`/collections?q=${encodeURIComponent(q)}`);
   };
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchProducts()
+      .then((res) => {
+        if (!cancelled) {
+          setCatalogProducts((res.data || []).filter((p) => p.status !== 'Draft'));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!suggestOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (searchSuggestRef.current && !searchSuggestRef.current.contains(e.target)) {
+        setSuggestOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [suggestOpen]);
+
+  const searchSuggestions = searchQuery.trim().length >= 2
+    ? suggestProducts(catalogProducts, searchQuery, 6)
+    : [];
 
   useEffect(() => {
     let cancelled = false;
@@ -190,19 +225,51 @@ const StoreHeader = () => {
   }, []);
 
   const searchField = (className) => (
-    <form className={className} role="search" onSubmit={submitSearch}>
-      <input
-        type="search"
-        placeholder="Search jewellery, SKU…"
-        aria-label="Search"
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-        enterKeyHint="search"
-      />
-      <button type="submit" className="store-search__btn" aria-label="Search">
-        <Search size={16} aria-hidden="true" />
-      </button>
-    </form>
+    <div className="store-search-wrap" ref={searchSuggestRef}>
+      <form className={className} role="search" onSubmit={submitSearch}>
+        <input
+          type="search"
+          placeholder="Search jewellery, SKU…"
+          aria-label="Search"
+          value={searchQuery}
+          onChange={(e) => {
+            setSearchQuery(e.target.value);
+            setSuggestOpen(true);
+          }}
+          onFocus={() => setSuggestOpen(true)}
+          enterKeyHint="search"
+          autoComplete="off"
+        />
+        <button type="submit" className="store-search__btn" aria-label="Search">
+          <Search size={16} aria-hidden="true" />
+        </button>
+      </form>
+      {suggestOpen && searchSuggestions.length > 0 && (
+        <ul className="store-search-suggest" role="listbox">
+          {searchSuggestions.map((product) => {
+            const path = productPath({ slug: product.slug, id: product.slug || product._id });
+            return (
+              <li key={product._id || product.slug}>
+                <button
+                  type="button"
+                  role="option"
+                  onClick={() => {
+                    setSuggestOpen(false);
+                    setMenuOpen(false);
+                    navigate(path);
+                  }}
+                >
+                  <span className="store-search-suggest__name">{product.name}</span>
+                  {product.sku && (
+                    <span className="store-search-suggest__sku">{product.sku}</span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 
   return (

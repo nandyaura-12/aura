@@ -8,8 +8,9 @@ import { formatInr } from '../data/catalog';
 import { downloadOrderInvoicePdf, formatOrderDateTime } from '../lib/orderInvoicePdf';
 import '../styles/pages/Orders.css';
 
-const STATUS_FILTERS = ['All', 'Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
-const ORDER_STATUSES = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+const STATUS_FILTERS = ['All', 'Pending', 'Processing', 'On Hold', 'Shipped', 'Delivered', 'Cancelled'];
+const PAYMENT_FILTERS = ['All', 'Paid', 'Pending', 'Failed'];
+const ORDER_STATUSES = ['Pending', 'Processing', 'On Hold', 'Shipped', 'Delivered', 'Cancelled'];
 
 const statusLabel = (status) => (status === 'All' ? 'All Statuses' : status);
 
@@ -17,11 +18,14 @@ const Orders = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [orders, setOrders] = useState([]);
   const [statusFilter, setStatusFilter] = useState('All');
+  const [paymentFilter, setPaymentFilter] = useState('All');
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
+  const [paymentMenuOpen, setPaymentMenuOpen] = useState(false);
   const [rowStatusOpenId, setRowStatusOpenId] = useState(null);
   const [search, setSearch] = useState(() => searchParams.get('q') || '');
   const [loading, setLoading] = useState(true);
   const statusMenuRef = useRef(null);
+  const paymentMenuRef = useRef(null);
   const rowStatusRef = useRef(null);
 
   useEffect(() => {
@@ -39,10 +43,13 @@ const Orders = () => {
   const [selectedOrder, setSelectedOrder] = useState(null);
 
   useEffect(() => {
-    if (!statusMenuOpen && !rowStatusOpenId) return undefined;
+    if (!statusMenuOpen && !paymentMenuOpen && !rowStatusOpenId) return undefined;
     const onPointerDown = (e) => {
       if (statusMenuOpen && !statusMenuRef.current?.contains(e.target)) {
         setStatusMenuOpen(false);
+      }
+      if (paymentMenuOpen && !paymentMenuRef.current?.contains(e.target)) {
+        setPaymentMenuOpen(false);
       }
       if (rowStatusOpenId && !rowStatusRef.current?.contains(e.target)) {
         setRowStatusOpenId(null);
@@ -51,6 +58,7 @@ const Orders = () => {
     const onKey = (e) => {
       if (e.key === 'Escape') {
         setStatusMenuOpen(false);
+        setPaymentMenuOpen(false);
         setRowStatusOpenId(null);
       }
     };
@@ -60,7 +68,7 @@ const Orders = () => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [statusMenuOpen, rowStatusOpenId]);
+  }, [statusMenuOpen, paymentMenuOpen, rowStatusOpenId]);
 
   const loadOrders = async () => {
     try {
@@ -88,6 +96,11 @@ const Orders = () => {
       toast.error('Error updating order status: ' + (err.response?.data?.message || err.message));
     }
   };
+
+  const visibleOrders =
+    paymentFilter === 'All'
+      ? orders
+      : orders.filter((order) => order.paymentStatus === paymentFilter);
 
   const handleExportPdf = (order) => {
     try {
@@ -150,6 +163,39 @@ const Orders = () => {
             </ul>
           )}
         </div>
+
+        <div className="status-dropdown" ref={paymentMenuRef}>
+          <button
+            type="button"
+            className={`status-dropdown__trigger${paymentMenuOpen ? ' is-open' : ''}`}
+            aria-haspopup="listbox"
+            aria-expanded={paymentMenuOpen}
+            onClick={() => setPaymentMenuOpen((open) => !open)}
+          >
+            <span>
+              {paymentFilter === 'All' ? 'All payments' : `${paymentFilter} payment`}
+            </span>
+            <ChevronDown size={15} aria-hidden />
+          </button>
+          {paymentMenuOpen && (
+            <ul className="status-dropdown__menu" role="listbox" aria-label="Filter by payment">
+              {PAYMENT_FILTERS.map((status) => (
+                <li key={status} role="option" aria-selected={paymentFilter === status}>
+                  <button
+                    type="button"
+                    className={`status-dropdown__option${paymentFilter === status ? ' is-active' : ''}`}
+                    onClick={() => {
+                      setPaymentFilter(status);
+                      setPaymentMenuOpen(false);
+                    }}
+                  >
+                    {status === 'All' ? 'All payments' : status}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
 
       <div className="card-table-wrapper admin-mobile-table-wrap">
@@ -176,8 +222,8 @@ const Orders = () => {
               </tr>
             </thead>
             <tbody>
-              {orders.length > 0 ? (
-                orders.map((order) => (
+              {visibleOrders.length > 0 ? (
+                visibleOrders.map((order) => (
                   <tr key={order._id || order.orderId}>
                     <td
                       data-label="Order ID"

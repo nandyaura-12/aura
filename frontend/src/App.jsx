@@ -28,7 +28,10 @@ import Offers from './pages/Offers';
 import Reviews from './pages/Reviews';
 import Faqs from './pages/Faqs';
 import Reports from './pages/Reports';
+import Inventory from './pages/Inventory';
+import Payments from './pages/Payments';
 import Settings from './pages/Settings';
+import CookieConsent from './components/store/CookieConsent';
 import AdminLogin from './pages/AdminLogin';
 import UserLogin from './pages/UserLogin';
 import Account from './pages/Account';
@@ -163,6 +166,8 @@ function AdminLayout() {
             <Route path="faqs" element={<Faqs />} />
             <Route path="offers" element={<Offers />} />
             <Route path="reports" element={<Reports />} />
+            <Route path="inventory" element={<Inventory />} />
+            <Route path="payments" element={<Payments />} />
             <Route path="settings" element={<Settings />} />
           </Routes>
         </div>
@@ -203,6 +208,7 @@ function App() {
        <WishlistProvider>
         <ScrollToTop />
         <FestivalOfferPopup />
+        <CookieConsent />
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/collections" element={<Collections />} />

@@ -17,8 +17,20 @@ import shippingRoutes from './routes/shippingRoutes.js';
 import seoRoutes from './routes/seoRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
 import faqRoutes from './routes/faqRoutes.js';
+import adminAuthRoutes from './routes/adminAuthRoutes.js';
+import inventoryRoutes from './routes/inventoryRoutes.js';
+import restockRoutes from './routes/restockRoutes.js';
+import exportRoutes from './routes/exportRoutes.js';
+import { assertProductionAdminConfig } from './utils/adminCredentials.js';
 
 dotenv.config();
+
+try {
+  assertProductionAdminConfig();
+} catch (err) {
+  console.error('[startup]', err.message);
+  process.exit(1);
+}
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -65,12 +77,35 @@ app.use(
       return callback(null, false);
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Admin-Authorization',
+      'X-Requested-With',
+      'X-Admin-Token',
+    ],
     exposedHeaders: ['Content-Type'],
     credentials: true,
     maxAge: 86400,
   })
 );
+// Cashfree webhook MUST see the exact raw body for HMAC (any Content-Type).
+// Path-scoped raw parser only — other APIs keep normal JSON parsing below.
+app.use(
+  '/api/payments/cashfree/webhook',
+  express.raw({ type: '*/*', limit: '1mb' }),
+  (req, _res, next) => {
+    const buf = req.body;
+    req.rawBody = Buffer.isBuffer(buf) ? buf.toString('utf8') : String(buf || '');
+    try {
+      req.body = req.rawBody ? JSON.parse(req.rawBody) : {};
+    } catch {
+      req.body = {};
+    }
+    next();
+  }
+);
+
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
@@ -96,6 +131,7 @@ app.get('/api/health', (req, res) => {
 app.use('/', seoRoutes);
 
 // API Routes
+app.use('/api/admin', adminAuthRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/orders', orderRoutes);
@@ -107,6 +143,9 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/shipping', shippingRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/faqs', faqRoutes);
+app.use('/api/inventory', inventoryRoutes);
+app.use('/api/restock', restockRoutes);
+app.use('/api/exports', exportRoutes);
 
 // Error handling middleware (keep CORS headers so upload failures are readable)
 app.use((err, req, res, next) => {
@@ -122,4 +161,8 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
   console.log(`🚀 Aura Admin Backend Server running on http://localhost:${PORT}`);
+  // Phase 1B: release abandoned Cashfree reservations (CF sends no order-expiry webhook).
+  import('./jobs/expirePendingReservations.js')
+    .then(({ startReservationExpiryScheduler }) => startReservationExpiryScheduler())
+    .catch((err) => console.warn('[stock-expiry] scheduler not started:', err.message));
 });

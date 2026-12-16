@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { upload } from '../middleware/uploadMiddleware.js';
+import { requireAdmin } from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
@@ -19,7 +20,6 @@ const publicBase = (req) => {
   return host ? `${proto}://${host}` : '';
 };
 
-// Save under backend/uploads — served at /uploads/* (Docker volume persists files)
 const saveLocally = async (file, req) => {
   await fs.promises.mkdir(uploadsDir, { recursive: true });
   const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg';
@@ -30,9 +30,7 @@ const saveLocally = async (file, req) => {
   return { url, public_id: filename };
 };
 
-// @desc    Upload single image to local disk (Mongo stores URL)
-// @route   POST /api/upload
-router.post('/', upload.single('image'), async (req, res) => {
+router.post('/', requireAdmin, upload.single('image'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ message: 'No image file uploaded' });
@@ -50,9 +48,7 @@ router.post('/', upload.single('image'), async (req, res) => {
   }
 });
 
-// @desc    Upload multiple images to local disk
-// @route   POST /api/upload/multiple
-router.post('/multiple', upload.array('images', 5), async (req, res) => {
+router.post('/multiple', requireAdmin, upload.array('images', 5), async (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({ message: 'No image files uploaded' });

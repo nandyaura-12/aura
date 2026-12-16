@@ -12,6 +12,8 @@ const customerSchema = new mongoose.Schema(
     ordersCount: { type: Number, default: 0 },
     totalSpent: { type: Number, default: 0 },
     status: { type: String, enum: ['Active', 'Blocked', 'Inactive'], default: 'Active' },
+    /** Bumped to invalidate issued customer access tokens. */
+    tokenVersion: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

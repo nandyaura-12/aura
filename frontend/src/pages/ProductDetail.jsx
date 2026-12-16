@@ -22,7 +22,8 @@ import { useWishlist } from '../context/WishlistContext';
 import { productPath, toStoreProduct } from '../data/catalog';
 import { buildProductSeo, productJsonLd } from '../data/seoConfig';
 import { categoryPath } from '../data/shopCategories';
-import { fetchProduct, fetchProducts } from '../services/api';
+import { fetchProduct, fetchProducts, fetchProductLookApi, restockSubscribeApi } from '../services/api';
+import { toast as uiToast } from '../lib/toast';
 import {
   loginPathWithRedirect,
   promptStoreLogin,
@@ -55,6 +56,10 @@ const ProductDetail = () => {
   const [quantity, setQuantity] = useState(1);
   const [toast, setToast] = useState('');
   const [reviewStats, setReviewStats] = useState({ count: 0, average: 0 });
+  const [productMongoId, setProductMongoId] = useState('');
+  const [lookItems, setLookItems] = useState([]);
+  const [restockEmail, setRestockEmail] = useState('');
+  const [restockSending, setRestockSending] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +79,19 @@ const ProductDetail = () => {
         }
         const mapped = toStoreProduct(res.data);
         setProduct(mapped);
+        setProductMongoId(res.data._id || '');
+
+        try {
+          const lookRes = await fetchProductLookApi(slug);
+          if (!cancelled) {
+            const items = (lookRes.data?.items || [])
+              .filter((item) => item.available !== false)
+              .map(toStoreProduct);
+            setLookItems(items);
+          }
+        } catch {
+          if (!cancelled) setLookItems([]);
+        }
 
         try {
           const listRes = await fetchProducts('', mapped.specs?.category || '');
@@ -143,6 +161,22 @@ const ProductDetail = () => {
     if (!ok) return;
     pushToCart();
     showToast(`Added ${product.title} (x ${quantity}) to your cart!`);
+  };
+
+  const submitRestockNotify = async (e) => {
+    e.preventDefault();
+    const email = restockEmail.trim();
+    if (!email || !productMongoId) return;
+    try {
+      setRestockSending(true);
+      await restockSubscribeApi(email, productMongoId);
+      uiToast.success('We will email you when this piece is back in stock.');
+      setRestockEmail('');
+    } catch (err) {
+      uiToast.error(err.response?.data?.message || 'Could not save your alert.');
+    } finally {
+      setRestockSending(false);
+    }
   };
 
   const handleBuyNow = async () => {
@@ -390,6 +424,28 @@ const ProductDetail = () => {
                 </div>
               </div>
 
+              {product.stock === 0 && (
+                <form className="product-restock-form" onSubmit={submitRestockNotify}>
+                  <p className="product-lead-copy" style={{ marginBottom: '0.5rem' }}>
+                    Out of stock — get notified when it is available again.
+                  </p>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <input
+                      type="email"
+                      required
+                      placeholder="Your email"
+                      className="form-control"
+                      style={{ flex: '1 1 200px' }}
+                      value={restockEmail}
+                      onChange={(e) => setRestockEmail(e.target.value)}
+                    />
+                    <button type="submit" className="cta-btn btn-buy-now" disabled={restockSending}>
+                      {restockSending ? 'Saving…' : 'Notify me'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
               <div className="cta-buttons-stack">
                 <button
                   type="button"
@@ -469,6 +525,34 @@ const ProductDetail = () => {
           />
         </div>
       </section>
+
+      {lookItems.length > 0 && (
+        <section className="section related-products-section">
+          <div className="store-container">
+            <div className="related-header-row">
+              <h2 className="related-title-serif">Shop the Look</h2>
+            </div>
+            <div className="related-cards-grid">
+              {lookItems.map((item) => (
+                <Link
+                  key={item.id}
+                  to={productPath(item)}
+                  className="related-product-card"
+                  style={{ textDecoration: 'none', color: 'inherit' }}
+                >
+                  <div className="related-card-media">
+                    <img src={item.images[0]} alt={item.title} loading="lazy" />
+                  </div>
+                  <div className="related-card-meta">
+                    <h3 className="related-card-name">{item.title}</h3>
+                    <span className="related-card-price">{item.price}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {related.length > 0 && (
         <section className="section related-products-section">

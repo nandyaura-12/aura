@@ -1,5 +1,5 @@
 import Swal from 'sweetalert2';
-import { getStoredUser } from '../data/userAuth';
+import { getCustomerToken, getStoredUser } from '../data/userAuth';
 
 const swalBase = {
   buttonsStyling: false,
@@ -15,10 +15,11 @@ const swalBase = {
   },
 };
 
-/** @returns {object|null} logged-in store user */
+/** @returns {object|null} logged-in store user (profile only; prefer isStoreLoggedIn for auth) */
 export const getStoreUser = () => getStoredUser();
 
-export const isStoreLoggedIn = () => Boolean(getStoredUser());
+/** True only when profile and customer Bearer token are both present. */
+export const isStoreLoggedIn = () => Boolean(getStoredUser() && getCustomerToken());
 
 /**
  * Amazon-style sign-in prompt. Returns whether the user is already logged in,

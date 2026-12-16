@@ -3,10 +3,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, Megaphone, PartyPopper, Phone, Plus, Trash2, Truck } from 'lucide-react';
 import { toast } from '../lib/toast';
 import {
-  changeAdminEmail,
   changeAdminPassword,
   getAdminEmail,
   isCustomAdminPassword,
+  setAdminToken,
 } from '../data/adminAuth';
 import {
   DEFAULT_STORE_SETTINGS,
@@ -15,7 +15,11 @@ import {
   saveStoreSettings,
   STORE_SETTINGS_CHANGED,
 } from '../data/storeSettings';
-import { updateShippingConfigApi } from '../services/api';
+import {
+  adminChangeEmailApi,
+  adminChangePasswordApi,
+  updateShippingConfigApi,
+} from '../services/api';
 import { stripPasswordSpaces } from '../lib/passwordValidation';
 import '../styles/pages/Settings.css';
 
@@ -138,36 +142,53 @@ const Settings = () => {
     setStore((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handlePasswordSubmit = (e) => {
+  const handlePasswordSubmit = async (e) => {
     e.preventDefault();
     setPasswordError('');
     if (nextPassword !== confirmPassword) {
       setPasswordError('New password and confirmation do not match.');
       return;
     }
-    const result = changeAdminPassword(currentPassword, nextPassword);
-    if (!result.ok) {
-      setPasswordError(result.message);
-      return;
+    try {
+      const res = await adminChangePasswordApi(currentPassword, nextPassword);
+      if (res.data?.token) setAdminToken(res.data.token);
+      const local = changeAdminPassword(currentPassword, nextPassword);
+      if (!local.ok) {
+        // Backend already updated; keep local mirror best-effort.
+        try {
+          localStorage.setItem('aura-admin-password', nextPassword);
+        } catch {
+          /* ignore */
+        }
+      }
+      setCurrentPassword('');
+      setNextPassword('');
+      setConfirmPassword('');
+      toast.success('Admin password updated. Use it the next time you sign in.');
+    } catch (err) {
+      setPasswordError(err?.response?.data?.message || 'Could not update password.');
     }
-    setCurrentPassword('');
-    setNextPassword('');
-    setConfirmPassword('');
-    toast.success('Admin password updated. Use it the next time you sign in.');
   };
 
-  const handleEmailSubmit = (e) => {
+  const handleEmailSubmit = async (e) => {
     e.preventDefault();
     setEmailError('');
-    const result = changeAdminEmail(emailPassword, nextEmail);
-    if (!result.ok) {
-      setEmailError(result.message);
-      return;
+    try {
+      const res = await adminChangeEmailApi(emailPassword, nextEmail);
+      if (res.data?.token) setAdminToken(res.data.token);
+      const email = res.data?.email || String(nextEmail).trim().toLowerCase();
+      try {
+        localStorage.setItem('aura-admin-email', email);
+      } catch {
+        /* ignore */
+      }
+      setAdminEmail(email);
+      setNextEmail(email);
+      setEmailPassword('');
+      toast.success('Admin email updated. Use it the next time you sign in.');
+    } catch (err) {
+      setEmailError(err?.response?.data?.message || 'Could not update email.');
     }
-    setAdminEmail(result.email);
-    setNextEmail(result.email);
-    setEmailPassword('');
-    toast.success('Admin email updated. Use it the next time you sign in.');
   };
 
   const updateSlab = (index, field) => (e) => {
@@ -307,7 +328,7 @@ const Settings = () => {
               <h2>Change password</h2>
               <p>
                 Signed in as <strong>{adminEmail}</strong>
-                {!isCustomAdminPassword() ? ' · default password still in use' : ''}
+                {!isCustomAdminPassword() ? ' · using server-managed password' : ' · browser mirror saved'}
               </p>
             </div>
           </div>

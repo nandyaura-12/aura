@@ -5,10 +5,11 @@ import {
   updateCategory,
   deleteCategory,
 } from '../controllers/categoryController.js';
+import { requireAdmin } from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
-router.route('/').get(getCategories).post(createCategory);
-router.route('/:id').put(updateCategory).delete(deleteCategory);
+router.route('/').get(getCategories).post(requireAdmin, createCategory);
+router.route('/:id').put(requireAdmin, updateCategory).delete(requireAdmin, deleteCategory);
 
 export default router;

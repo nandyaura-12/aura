@@ -30,9 +30,19 @@ const Reports = () => {
   const pieceMenuRef = useRef(null);
 
   const [reportData, setReportData] = useState({
-    summary: { totalRevenue: 0, totalOrders: 0, totalUnitsSold: 0, avgOrderValue: 0 },
+    summary: {
+      totalRevenue: 0,
+      totalOrders: 0,
+      totalUnitsSold: 0,
+      avgOrderValue: 0,
+      failedPaymentCount: 0,
+      pendingPaymentCount: 0,
+      cancelledOrderCount: 0,
+      refundAmount: 0,
+    },
     salesTrend: [],
     topProducts: [],
+    paymentMethods: [],
   });
 
   const [loading, setLoading] = useState(true);
@@ -67,10 +77,37 @@ const Reports = () => {
     };
   }, [pieceMenuOpen]);
 
+  const toInputDate = (d) => d.toISOString().split('T')[0];
+
+  const applyPreset = (presetKey) => {
+    const now = new Date();
+    const end = toInputDate(now);
+    if (presetKey === 'today') {
+      setStartDate(end);
+      setEndDate(end);
+      return;
+    }
+    if (presetKey === 'week') {
+      setStartDate(toInputDate(new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000)));
+      setEndDate(end);
+      return;
+    }
+    if (presetKey === 'month') {
+      setStartDate(toInputDate(new Date(now.getFullYear(), now.getMonth(), 1)));
+      setEndDate(end);
+      return;
+    }
+    if (presetKey === 'year') {
+      setStartDate(toInputDate(new Date(now.getFullYear(), 0, 1)));
+      setEndDate(end);
+    }
+  };
+
   const loadReport = async () => {
     try {
       setLoading(true);
-      const res = await fetchReports(startDate, endDate, selectedProduct);
+      const productParam = selectedProduct === 'All' ? '' : selectedProduct;
+      const res = await fetchReports(startDate, endDate, productParam);
       setReportData(res.data);
     } catch (err) {
       console.error('Error loading analytics report:', err);
@@ -119,6 +156,59 @@ const Reports = () => {
     toast.success('CSV report downloaded');
   };
 
+  /**
+   * Excel-compatible export without npm packages: SpreadsheetML XML saved as .xls
+   * (Microsoft Excel opens it natively — same rows as CSV breakdown).
+   */
+  const handleExportXLS = () => {
+    if (!hasReportRows) {
+      toast.error('No filtered sales data to export. Adjust date or piece filter.');
+      return;
+    }
+    const escapeXml = (value) =>
+      String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const summary = reportData.summary || {};
+    const rows = [
+      ['Nandys Aura — Sales Report'],
+      ['Date range', `${startDate} to ${endDate}`],
+      ['Period revenue', summary.totalRevenue],
+      ['Orders (paid)', summary.totalOrders],
+      ['Failed payments', summary.failedPaymentCount],
+      ['Pending payments', summary.pendingPaymentCount],
+      ['Cancelled orders', summary.cancelledOrderCount],
+      ['Refund amount', summary.refundAmount],
+      [],
+      ['Antique piece', 'Revenue', 'Units', 'Orders'],
+      ...(reportData.topProducts || []).map((p) => [p.name, p.revenue, p.units, p.orders]),
+    ];
+
+    const cell = (value) => `<Cell><Data ss:Type="String">${escapeXml(value)}</Data></Cell>`;
+    const rowXml = rows
+      .map((cols) => `<Row>${cols.map((c) => cell(c)).join('')}</Row>`)
+      .join('');
+
+    const xml = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Worksheet ss:Name="Sales"><Table>${rowXml}</Table></Worksheet>
+</Workbook>`;
+
+    const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Aura_Sales_Report_${startDate}_to_${endDate}.xls`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+    toast.success('Excel (.xls) report downloaded');
+  };
+
   const handleExportPDF = () => {
     if (!hasReportRows && !(reportData.salesTrend || []).length) {
       toast.error('No filtered sales data to export. Adjust date or piece filter.');
@@ -152,6 +242,9 @@ const Reports = () => {
           <button type="button" className="btn btn-secondary" onClick={handleExportCSV}>
             <Download size={16} /> Export CSV
           </button>
+          <button type="button" className="btn btn-secondary" onClick={handleExportXLS}>
+            <Download size={16} /> Export Excel
+          </button>
           <button type="button" className="btn btn-primary" onClick={handleExportPDF}>
             <FileText size={16} /> Export PDF
           </button>
@@ -181,6 +274,24 @@ const Reports = () => {
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
           />
+        </div>
+
+        <div className="reports-preset-group" role="group" aria-label="Quick date range">
+          {[
+            { key: 'today', label: 'Today' },
+            { key: 'week', label: 'Week' },
+            { key: 'month', label: 'Month' },
+            { key: 'year', label: 'Year' },
+          ].map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              className="btn btn-secondary reports-preset-btn"
+              onClick={() => applyPreset(p.key)}
+            >
+              {p.label}
+            </button>
+          ))}
         </div>
 
         <div className="reports-piece-filter">
@@ -254,6 +365,57 @@ const Reports = () => {
           icon={TrendingUp}
         />
       </div>
+
+      <div className="stats-grid">
+        <StatCard
+          title="Failed payments"
+          value={reportData.summary?.failedPaymentCount || 0}
+          icon={ShoppingBag}
+        />
+        <StatCard
+          title="Pending payments"
+          value={reportData.summary?.pendingPaymentCount || 0}
+          icon={ShoppingBag}
+        />
+        <StatCard
+          title="Cancelled orders"
+          value={reportData.summary?.cancelledOrderCount || 0}
+          icon={ShoppingBag}
+        />
+        <StatCard
+          title="Refunds (₹)"
+          value={formatInr(reportData.summary?.refundAmount)}
+          icon={IndianRupee}
+        />
+      </div>
+
+      {reportData.paymentMethods?.length > 0 && (
+        <div className="card-table-wrapper admin-mobile-table-wrap" style={{ marginBottom: '1.5rem' }}>
+          <div className="table-header-bar">
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 800 }}>Payment methods (paid orders)</h3>
+          </div>
+          <div className="table-container">
+            <table className="custom-table admin-mobile-table">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Orders</th>
+                  <th>Revenue</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reportData.paymentMethods.map((row) => (
+                  <tr key={row.method}>
+                    <td data-label="Method">{row.method}</td>
+                    <td data-label="Orders">{row.count}</td>
+                    <td data-label="Revenue">{formatInr(row.revenue)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Chart Section */}
       <div className="reports-charts-grid">

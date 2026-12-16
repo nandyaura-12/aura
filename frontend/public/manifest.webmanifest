@@ -1,0 +1,17 @@
+{
+  "name": "Nandys Aura",
+  "short_name": "Nandys Aura",
+  "description": "Fashion and imitation jewellery from Nandys Aura",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#000000",
+  "background_color": "#000000",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

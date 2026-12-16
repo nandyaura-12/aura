@@ -34,6 +34,55 @@
   object-fit: contain;
 }
 
+.store-search-wrap {
+  position: relative;
+  justify-self: center;
+  width: 100%;
+  max-width: 280px;
+}
+
+.store-search-suggest {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0.35rem 0;
+  list-style: none;
+  background: #1a1714;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: var(--radius-md, 8px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  z-index: 30;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.store-search-suggest button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  background: transparent;
+  color: #f5f0e6;
+  text-align: left;
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+
+.store-search-suggest button:hover,
+.store-search-suggest button:focus-visible {
+  background: rgba(212, 175, 55, 0.12);
+}
+
+.store-search-suggest__sku {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+
 .store-search {
   display: flex;
   align-items: center;

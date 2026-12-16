@@ -1,0 +1,75 @@
+.cookie-banner {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 120;
+  padding: 1rem;
+  pointer-events: none;
+}
+
+.cookie-banner__inner {
+  pointer-events: auto;
+  max-width: 720px;
+  margin: 0 auto;
+  background: #13111c;
+  border: 1px solid #2a253c;
+  border-radius: var(--radius-md, 8px);
+  padding: 1rem 1.15rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+}
+
+.cookie-banner__text {
+  margin: 0 0 0.75rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #e2e8f0;
+}
+
+.cookie-banner__text a {
+  color: var(--primary-gold, #d4af37);
+}
+
+.cookie-banner__prefs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.cookie-banner__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.cookie-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cookie-banner__btn {
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid #2a253c;
+  background: transparent;
+  color: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cookie-banner__btn--primary {
+  background: var(--primary-gold, #d4af37);
+  border-color: var(--primary-gold, #d4af37);
+  color: #111;
+}
+
+.cookie-banner__btn--ghost {
+  border-color: transparent;
+  color: var(--primary-gold, #d4af37);
+}

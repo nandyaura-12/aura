@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import StoreHeader from '../components/store/StoreHeader';
 import StoreFooter from '../components/store/StoreFooter';
 import CheckoutStepper from '../components/checkout/CheckoutStepper';
 import OrderSummary from '../components/checkout/OrderSummary';
-import { formatMoney, lookItems } from '../data/checkout';
+import { formatMoney } from '../data/checkout';
+import { productPath, toStoreProduct } from '../data/catalog';
+import { fetchProducts } from '../services/api';
 import { useCart } from '../context/CartContext';
 import {
   isStoreLoggedIn,
@@ -18,7 +20,44 @@ import '../styles/pages/Checkout.css';
 const Cart = () => {
   const navigate = useNavigate();
   const { items, updateQty, removeItem, addItem } = useCart();
-  const suggestions = lookItems.filter((item) => !items.some((line) => line.id === item.id));
+  const [suggestions, setSuggestions] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchProducts()
+      .then((res) => {
+        if (cancelled) return;
+        const inCart = new Set(items.map((line) => String(line.id)));
+        const picks = (res.data || [])
+          .filter((p) => p.status === 'Active' && Number(p.stock) > 0)
+          .filter((p) => {
+            const keys = [p.slug, p._id, String(p._id)].filter(Boolean);
+            return !keys.some((k) => inCart.has(String(k)));
+          })
+          .slice(0, 3)
+          .map((p) => {
+            const mapped = toStoreProduct(p);
+            return {
+              id: mapped.id,
+              title: mapped.title,
+              meta: mapped.specs?.purity || mapped.specs?.ringType || 'Antique finish',
+              sku: mapped.sku || String(mapped.id).toUpperCase(),
+              unitPrice: mapped.unitPrice || 0,
+              currency: 'INR',
+              image: mapped.images[0],
+              stock: mapped.stock || 8,
+              path: productPath(mapped),
+            };
+          });
+        setSuggestions(picks);
+      })
+      .catch(() => {
+        if (!cancelled) setSuggestions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [items]);
 
   const goCheckout = async () => {
     if (!items.length) return;
@@ -136,16 +175,20 @@ const Cart = () => {
                 </ul>
               )}
 
-              {suggestions.length > 0 && (
+              {suggestions.length > 0 ? (
                 <section className="co-look">
                   <h2>Complete the look</h2>
                   <div className="co-look-grid">
                     {suggestions.map((item) => (
                       <article key={item.id} className="co-look-card">
-                        <img src={item.image} alt={item.title} />
+                        <Link to={item.path} className="co-look-card-link">
+                          <img src={item.image} alt={item.title} />
+                        </Link>
                         <div className="co-look-meta">
                           <div>
-                            <h3>{item.title}</h3>
+                            <Link to={item.path} style={{ color: 'inherit', textDecoration: 'none' }}>
+                              <h3>{item.title}</h3>
+                            </Link>
                             <p>{formatMoney(item.unitPrice, item.currency)}</p>
                           </div>
                           <button type="button" onClick={() => handleSuggestAdd(item)}>
@@ -156,6 +199,13 @@ const Cart = () => {
                     ))}
                   </div>
                 </section>
+              ) : (
+                items.length > 0 && (
+                  <section className="co-look co-look--empty">
+                    <h2>Complete the look</h2>
+                    <p style={{ fontSize: '0.9rem', opacity: 0.85 }}>More pieces coming soon.</p>
+                  </section>
+                )
               )}
             </div>
 

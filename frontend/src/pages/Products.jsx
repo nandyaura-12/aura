@@ -185,6 +185,7 @@ const Products = () => {
     offerTag: '',
     isFeatured: false,
     status: 'Active',
+    lookProductIds: '',
   });
 
   const formIsRings = isRingsCategory(formData.category);
@@ -243,6 +244,7 @@ const Products = () => {
         offerTag: product.offerTag || '',
         isFeatured: Boolean(product.isFeatured),
         status: product.status || 'Active',
+        lookProductIds: (product.lookProductIds || []).join(', '),
       });
     } else {
       setEditingProduct(null);
@@ -263,6 +265,7 @@ const Products = () => {
         offerTag: '',
         isFeatured: false,
         status: 'Active',
+        lookProductIds: '',
       });
     }
     setShowNewCategory(false);
@@ -334,12 +337,18 @@ const Products = () => {
       toast.error('Please select a Ring Type.');
       return;
     }
+    const lookIds = String(formData.lookProductIds || '')
+      .split(/[,;\s]+/)
+      .map((id) => id.trim())
+      .filter(Boolean);
+    const { lookProductIds: _lookRaw, ...formRest } = formData;
     const payload = {
-      ...formData,
+      ...formRest,
       purity: '',
       weightGrams: '',
       ringType: rings ? formData.ringType : '',
       isFeatured: Boolean(formData.isFeatured),
+      lookProductIds: lookIds,
     };
     try {
       if (editingProduct) {
@@ -860,6 +869,21 @@ const Products = () => {
               value={formData.offerTag}
               onChange={(e) => setFormData({ ...formData, offerTag: e.target.value })}
             />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="look-product-ids">Shop the Look — product IDs</label>
+            <input
+              id="look-product-ids"
+              type="text"
+              className="form-control"
+              placeholder="Comma-separated MongoDB product IDs"
+              value={formData.lookProductIds}
+              onChange={(e) => setFormData({ ...formData, lookProductIds: e.target.value })}
+            />
+            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
+              Optional. Paste other product <code>_id</code> values from this catalogue.
+            </p>
           </div>
 
           <div className="form-group">

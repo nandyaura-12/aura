@@ -18,6 +18,8 @@ const productSchema = new mongoose.Schema(
     isFeatured: { type: Boolean, default: false },
     offerTag: { type: String, default: '' },
     status: { type: String, enum: ['Active', 'Draft', 'Out of Stock'], default: 'Active' },
+    /** Shop the Look — associated product ObjectIds (real catalogue links). */
+    lookProductIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
   },
   { timestamps: true }
 );

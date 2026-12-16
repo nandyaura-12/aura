@@ -1,10 +1,11 @@
-// Admin login gate (UI level). Override via frontend/.env:
-//   VITE_ADMIN_EMAIL=you@example.com
-//   VITE_ADMIN_PASSWORD=your-password
-const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL || 'admin@nandysaura.in').toLowerCase();
-const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || 'Aura@123';
+// Admin login gate (UI + API token).
+// Production: set VITE_ADMIN_EMAIL only as a login placeholder hint (optional).
+// Never embed a default password in the client bundle.
+const ADMIN_EMAIL = String(import.meta.env.VITE_ADMIN_EMAIL || '').trim().toLowerCase();
+const ADMIN_PASSWORD = String(import.meta.env.VITE_ADMIN_PASSWORD || '');
 
 const SESSION_KEY = 'aura-admin-session';
+const TOKEN_KEY = 'aura-admin-token';
 const PASSWORD_KEY = 'aura-admin-password';
 const EMAIL_KEY = 'aura-admin-email';
 
@@ -32,18 +33,60 @@ export const isCustomAdminPassword = () => Boolean(readStoredPassword());
 
 export const isCustomAdminEmail = () => Boolean(readStoredEmail());
 
+/** True only in Vite DEV — never show credential hints in production builds. */
+export const showAdminLoginHint = () => Boolean(import.meta.env.DEV);
+
+export const getAdminToken = () => {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+};
+
+export const setAdminToken = (token) => {
+  try {
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* ignore */
+  }
+};
+
 export const isAdminLoggedIn = () => {
   try {
-    return sessionStorage.getItem(SESSION_KEY) === '1';
+    return sessionStorage.getItem(SESSION_KEY) === '1' && Boolean(getAdminToken());
   } catch {
     return false;
   }
 };
 
+/**
+ * Complete UI session after a successful backend /api/admin/login.
+ */
+export const completeAdminLogin = (token, email) => {
+  try {
+    sessionStorage.setItem(SESSION_KEY, '1');
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    if (email) {
+      try {
+        localStorage.setItem(EMAIL_KEY, String(email).trim().toLowerCase());
+      } catch {
+        /* ignore */
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+};
+
+/** @deprecated Prefer completeAdminLogin after API auth. */
 export const loginAdmin = (email, password) => {
+  const expectedEmail = getAdminEmail();
+  const expectedPassword = getAdminPassword();
+  if (!expectedEmail || !expectedPassword) return false;
   const ok =
-    String(email || '').trim().toLowerCase() === getAdminEmail() &&
-    password === getAdminPassword();
+    String(email || '').trim().toLowerCase() === expectedEmail && password === expectedPassword;
   if (ok) sessionStorage.setItem(SESSION_KEY, '1');
   return ok;
 };
@@ -53,7 +96,6 @@ export const changeAdminPassword = (currentPassword, nextPassword) => {
     return { ok: false, message: 'Current password is incorrect.' };
   }
   const next = String(nextPassword || '');
-  // Letters + numbers + special character, min 8, no spaces
   if (
     /\s/.test(next) ||
     next.length < 8 ||
@@ -97,7 +139,14 @@ export const changeAdminEmail = (currentPassword, nextEmail) => {
   return { ok: true, email };
 };
 
-export const logoutAdmin = () => sessionStorage.removeItem(SESSION_KEY);
+export const logoutAdmin = () => {
+  try {
+    sessionStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* ignore */
+  }
+};
 
 /** @deprecated Prefer getAdminEmail() — kept for older call sites. */
 export const adminEmailHint = ADMIN_EMAIL;
