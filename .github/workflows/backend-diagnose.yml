@@ -16,30 +16,32 @@ jobs:
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
           command_timeout: 10m
-          script_stop: true
+          script_stop: false
           script: |
-            set -eu
+            echo START_RESTORE
             ENV_FILE="$HOME/aura/backend/.env"
             if [ ! -f "$ENV_FILE" ]; then
-              echo 'NO_ENV_FILE'
+              echo NO_ENV_FILE
               exit 1
             fi
             if grep -Eq '^ADMIN_TOKEN_SECRET=.{32,}' "$ENV_FILE"; then
-              echo 'ADMIN_TOKEN_SECRET_action=already_ok'
+              echo ADMIN_TOKEN_SECRET_action=already_ok
             else
               SECRET=$(openssl rand -hex 32)
               grep -v '^ADMIN_TOKEN_SECRET=' "$ENV_FILE" > "$ENV_FILE.tmp" || true
               printf '\nADMIN_TOKEN_SECRET=%s\n' "$SECRET" >> "$ENV_FILE.tmp"
               mv "$ENV_FILE.tmp" "$ENV_FILE"
-              SECRET=""
-              echo 'ADMIN_TOKEN_SECRET_action=written'
+              SECRET=
+              echo ADMIN_TOKEN_SECRET_action=written
             fi
             chmod 600 "$ENV_FILE" || true
             cd "$HOME/aura"
             docker compose up -d --build
-            echo 'waiting for health...'
+            echo waiting_for_health
             ok=0
-            for i in 1 2 3 4 5 6 7 8 9 10; do
+            n=0
+            while [ "$n" -lt 10 ]; do
+              n=$((n+1))
               if curl -fsS -m 5 http://127.0.0.1:5000/api/health; then
                 echo
                 ok=1
@@ -47,10 +49,11 @@ jobs:
               fi
               sleep 3
             done
-            docker ps --filter name=aura-api --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+            docker ps -a --filter name=aura-api
             docker logs aura-api --tail 30 || true
             if [ "$ok" != 1 ]; then
-              echo 'HEALTH_FAILED'
+              echo HEALTH_FAILED
               exit 1
             fi
-            echo "Deployed $(git rev-parse --short HEAD)"
+            echo DEPLOYED_OK
+            git rev-parse --short HEAD
