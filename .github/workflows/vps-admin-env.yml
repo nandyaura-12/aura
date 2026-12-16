@@ -20,7 +20,8 @@ jobs:
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
           command_timeout: 10m
-          script_stop: true
+          # drone-ssh injects per-line exit checks when script_stop is true; that breaks multiline scripts.
+          script_stop: false
           envs: ADMIN_EMAIL,ADMIN_PASSWORD,ADMIN_TOKEN_SECRET
           script: |
             set -eu
