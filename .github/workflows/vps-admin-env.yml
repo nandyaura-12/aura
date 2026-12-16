@@ -48,18 +48,21 @@ jobs:
                 raise SystemExit("ADMIN_PASSWORD_TOO_SHORT")
             if len(updates["ADMIN_TOKEN_SECRET"]) < 32:
                 raise SystemExit("ADMIN_TOKEN_SECRET_TOO_SHORT")
+            def compose_escape(value):
+                # docker compose interpolates $VARS in env_file values
+                return value.replace("$", "$$")
             seen = set()
             out = []
             for line in lines:
                 key = line.split("=", 1)[0] if "=" in line and not line.lstrip().startswith("#") else None
                 if key in updates:
-                    out.append(f"{key}={updates[key]}")
+                    out.append(f"{key}={compose_escape(updates[key])}")
                     seen.add(key)
                 else:
                     out.append(line)
             for key, value in updates.items():
                 if key not in seen:
-                    out.append(f"{key}={value}")
+                    out.append(f"{key}={compose_escape(value)}")
             path.write_text("\n".join(out).rstrip() + "\n")
             print("ADMIN_EMAIL_set=yes")
             print("ADMIN_PASSWORD_set=yes")
