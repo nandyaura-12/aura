@@ -1,4 +1,4 @@
-# Temporary diagnose-only workflow. Do not merge to main.
+# Temporary recovery workflow. Do not keep long-term.
 name: Backend diagnose
 
 on:
@@ -6,48 +6,75 @@ on:
 
 jobs:
   diagnose:
-    name: VPS docker logs
+    name: VPS restore backend
     runs-on: ubuntu-latest
     steps:
-      - name: SSH diagnose
+      - name: SSH restore
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          script_stop: false
+          command_timeout: 10m
+          script_stop: true
           script: |
-            echo '=== docker ps ==='
-            docker ps -a --filter name=aura-api --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
-            echo '=== docker logs ==='
-            docker logs aura-api --tail 120 || true
-            echo '=== compose ps ==='
-            (cd "$HOME/aura" && docker compose ps) || true
-            echo '=== git ==='
-            (cd "$HOME/aura" && git rev-parse --short HEAD && git status -sb) || true
-            echo '=== env key names only ==='
-            if [ -f "$HOME/aura/backend/.env" ]; then
-              grep -E '^[A-Za-z_][A-Za-z0-9_]*=' "$HOME/aura/backend/.env" | cut -d= -f1
-              python3 - <<'PY'
-            import os
+            set -euo pipefail
+            ENV_FILE="$HOME/aura/backend/.env"
+            if [ ! -f "$ENV_FILE" ]; then
+              echo 'NO_ENV_FILE'
+              exit 1
+            fi
+
+            python3 - <<'PY'
+            import os, secrets
             p = os.path.expanduser('~/aura/backend/.env')
+            lines = open(p, encoding='utf-8', errors='replace').read().splitlines()
             vals = {}
-            for line in open(p, encoding='utf-8', errors='replace'):
-                line = line.strip()
-                if not line or line.startswith('#') or '=' not in line:
+            for line in lines:
+                s = line.strip()
+                if not s or s.startswith('#') or '=' not in s:
                     continue
-                k, v = line.split('=', 1)
+                k, v = s.split('=', 1)
                 vals[k] = v.strip().strip('"').strip("'")
             sec = vals.get('ADMIN_TOKEN_SECRET', '')
-            print('ADMIN_TOKEN_SECRET_present', bool(sec))
-            print('ADMIN_TOKEN_SECRET_len_ok', len(sec) >= 32)
-            print('ADMIN_EMAIL_present', bool(vals.get('ADMIN_EMAIL')))
-            print('ADMIN_PASSWORD_present', bool(vals.get('ADMIN_PASSWORD')))
-            print('MONGO_URI_present', bool(vals.get('MONGO_URI')))
-            print('CLIENT_URL_present', bool(vals.get('CLIENT_URL')))
+            if len(sec) >= 32:
+                print('ADMIN_TOKEN_SECRET_action=already_ok')
+            else:
+                new_secret = secrets.token_hex(32)
+                out = []
+                replaced = False
+                for line in lines:
+                    if line.strip().startswith('ADMIN_TOKEN_SECRET='):
+                        if not replaced:
+                            out.append('ADMIN_TOKEN_SECRET=' + new_secret)
+                            replaced = True
+                        continue
+                    out.append(line)
+                if not replaced:
+                    if out and out[-1] != '':
+                        out.append('')
+                    out.append('ADMIN_TOKEN_SECRET=' + new_secret)
+                open(p, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+                print('ADMIN_TOKEN_SECRET_action=written')
             PY
-            else
-              echo 'NO_ENV_FILE'
+
+            chmod 600 "$ENV_FILE" || true
+            cd "$HOME/aura"
+            docker compose up -d --build
+            echo 'waiting for health...'
+            ok=0
+            for i in 1 2 3 4 5 6 7 8 9 10; do
+              if curl -fsS -m 5 http://127.0.0.1:5000/api/health; then
+                echo
+                ok=1
+                break
+              fi
+              sleep 3
+            done
+            docker ps --filter name=aura-api --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+            docker logs aura-api --tail 30 || true
+            if [ "$ok" != 1 ]; then
+              echo 'HEALTH_FAILED'
+              exit 1
             fi
-            echo '=== local health ==='
-            curl -sS -m 8 http://127.0.0.1:5000/api/health || true
+            echo "Deployed $(git rev-parse --short HEAD)"
