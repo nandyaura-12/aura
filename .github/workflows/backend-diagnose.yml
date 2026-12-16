@@ -1,0 +1,53 @@
+# Temporary diagnose-only workflow. Do not merge to main.
+name: Backend diagnose
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    name: VPS docker logs
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH diagnose
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script_stop: false
+          script: |
+            echo '=== docker ps ==='
+            docker ps -a --filter name=aura-api --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+            echo '=== docker logs ==='
+            docker logs aura-api --tail 120 || true
+            echo '=== compose ps ==='
+            (cd "$HOME/aura" && docker compose ps) || true
+            echo '=== git ==='
+            (cd "$HOME/aura" && git rev-parse --short HEAD && git status -sb) || true
+            echo '=== env key names only ==='
+            if [ -f "$HOME/aura/backend/.env" ]; then
+              grep -E '^[A-Za-z_][A-Za-z0-9_]*=' "$HOME/aura/backend/.env" | cut -d= -f1
+              python3 - <<'PY'
+            import os
+            p = os.path.expanduser('~/aura/backend/.env')
+            vals = {}
+            for line in open(p, encoding='utf-8', errors='replace'):
+                line = line.strip()
+                if not line or line.startswith('#') or '=' not in line:
+                    continue
+                k, v = line.split('=', 1)
+                vals[k] = v.strip().strip('"').strip("'")
+            sec = vals.get('ADMIN_TOKEN_SECRET', '')
+            print('ADMIN_TOKEN_SECRET_present', bool(sec))
+            print('ADMIN_TOKEN_SECRET_len_ok', len(sec) >= 32)
+            print('ADMIN_EMAIL_present', bool(vals.get('ADMIN_EMAIL')))
+            print('ADMIN_PASSWORD_present', bool(vals.get('ADMIN_PASSWORD')))
+            print('MONGO_URI_present', bool(vals.get('MONGO_URI')))
+            print('CLIENT_URL_present', bool(vals.get('CLIENT_URL')))
+            PY
+            else
+              echo 'NO_ENV_FILE'
+            fi
+            echo '=== local health ==='
+            curl -sS -m 8 http://127.0.0.1:5000/api/health || true
