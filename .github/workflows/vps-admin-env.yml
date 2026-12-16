@@ -1,0 +1,88 @@
+# One-time/live admin bootstrap for VPS. Values come from GitHub secrets, never from git.
+name: VPS admin env
+
+on:
+  workflow_dispatch:
+
+jobs:
+  apply:
+    name: Apply live admin env
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH update admin env
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          ADMIN_EMAIL: ${{ secrets.AURA_LIVE_ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.AURA_LIVE_ADMIN_PASSWORD }}
+          ADMIN_TOKEN_SECRET: ${{ secrets.AURA_LIVE_ADMIN_TOKEN_SECRET }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 10m
+          script_stop: true
+          envs: ADMIN_EMAIL,ADMIN_PASSWORD,ADMIN_TOKEN_SECRET
+          script: |
+            set -eu
+            echo START_ADMIN_ENV
+            ENV_FILE="$HOME/aura/backend/.env"
+            if [ ! -f "$ENV_FILE" ]; then
+              echo NO_ENV_FILE
+              exit 1
+            fi
+            python3 - <<'PY'
+            import os
+            from pathlib import Path
+            path = Path(os.environ["HOME"]) / "aura" / "backend" / ".env"
+            text = path.read_text() if path.exists() else ""
+            lines = text.splitlines()
+            updates = {
+                "ADMIN_EMAIL": os.environ.get("ADMIN_EMAIL", "").strip(),
+                "ADMIN_PASSWORD": os.environ.get("ADMIN_PASSWORD", "").strip(),
+                "ADMIN_TOKEN_SECRET": os.environ.get("ADMIN_TOKEN_SECRET", "").strip(),
+            }
+            if not updates["ADMIN_EMAIL"] or "@" not in updates["ADMIN_EMAIL"]:
+                raise SystemExit("ADMIN_EMAIL_INVALID")
+            if len(updates["ADMIN_PASSWORD"]) < 12:
+                raise SystemExit("ADMIN_PASSWORD_TOO_SHORT")
+            if len(updates["ADMIN_TOKEN_SECRET"]) < 32:
+                raise SystemExit("ADMIN_TOKEN_SECRET_TOO_SHORT")
+            seen = set()
+            out = []
+            for line in lines:
+                key = line.split("=", 1)[0] if "=" in line and not line.lstrip().startswith("#") else None
+                if key in updates:
+                    out.append(f"{key}={updates[key]}")
+                    seen.add(key)
+                else:
+                    out.append(line)
+            for key, value in updates.items():
+                if key not in seen:
+                    out.append(f"{key}={value}")
+            path.write_text("\n".join(out).rstrip() + "\n")
+            print("ADMIN_EMAIL_set=yes")
+            print("ADMIN_PASSWORD_set=yes")
+            print("ADMIN_TOKEN_SECRET_set=yes")
+            PY
+            chmod 600 "$ENV_FILE" || true
+            cd "$HOME/aura"
+            docker compose up -d --force-recreate
+            echo waiting_for_health
+            ok=0
+            n=0
+            while [ "$n" -lt 12 ]; do
+              n=$((n+1))
+              if curl -fsS -m 5 http://127.0.0.1:5000/api/health; then
+                echo
+                ok=1
+                break
+              fi
+              sleep 3
+            done
+            docker ps --filter name=aura-api --format 'table {{.Names}}\t{{.Status}}'
+            if [ "$ok" != 1 ]; then
+              echo HEALTH_FAILED
+              docker logs aura-api --tail 40 || true
+              exit 1
+            fi
+            echo ADMIN_ENV_OK
