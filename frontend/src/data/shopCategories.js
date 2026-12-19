@@ -126,19 +126,83 @@ export const slugifyCategory = (name = '') =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)+/g, '');
 
-export const getCategoryBySlug = (slug) =>
-  SHOP_CATEGORIES.find((c) => c.slug === slug) || null;
+/** Admin rename: Bangles → Bangles & Bracelet. Keep old /shop/bangles working. */
+const CATEGORY_SLUG_ALIASES = {
+  'bangles-and-bracelet': 'bangles',
+  'bangles-bracelet': 'bangles',
+};
 
-export const getCategoryByName = (name) =>
-  SHOP_CATEGORIES.find((c) => c.name.toLowerCase() === String(name || '').toLowerCase()) ||
-  null;
+const CATEGORY_NAME_ALIASES = {
+  'bangles & bracelet': 'Bangles',
+  'bangles and bracelet': 'Bangles',
+};
+
+export const resolveCategorySlug = (slug) => {
+  const value = String(slug || '').trim();
+  return CATEGORY_SLUG_ALIASES[value] || value;
+};
+
+export const getCategoryBySlug = (slug) => {
+  const value = String(slug || '').trim();
+  return (
+    SHOP_CATEGORIES.find((c) => c.slug === value) ||
+    SHOP_CATEGORIES.find((c) => c.slug === resolveCategorySlug(value)) ||
+    null
+  );
+};
+
+export const getCategoryByName = (name) => {
+  const value = String(name || '').trim();
+  const aliased = CATEGORY_NAME_ALIASES[value.toLowerCase()] || value;
+  return (
+    SHOP_CATEGORIES.find((c) => c.name.toLowerCase() === value.toLowerCase()) ||
+    SHOP_CATEGORIES.find((c) => c.name.toLowerCase() === aliased.toLowerCase()) ||
+    null
+  );
+};
 
 export const categoryPath = (nameOrSlug) => {
-  const bySlug = getCategoryBySlug(nameOrSlug);
-  if (bySlug) return `/shop/${bySlug.slug}`;
-  const byName = getCategoryByName(nameOrSlug);
-  if (byName) return `/shop/${byName.slug}`;
-  const value = String(nameOrSlug || '').trim();
-  if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) return `/shop/${value}`;
-  return `/shop/${slugifyCategory(value)}`;
+  const raw = String(nameOrSlug || '').trim();
+  const bySlug = getCategoryBySlug(raw);
+  // Keep the live renamed slug in the URL so Collections → Bangles & Bracelet opens that page.
+  if (CATEGORY_SLUG_ALIASES[raw]) return `/shop/${raw}`;
+  if (bySlug && bySlug.slug === raw) return `/shop/${bySlug.slug}`;
+  const byName = getCategoryByName(raw);
+  if (byName) {
+    const liveSlug = Object.keys(CATEGORY_SLUG_ALIASES).find(
+      (alias) => CATEGORY_SLUG_ALIASES[alias] === byName.slug && alias.includes('and')
+    );
+    if (CATEGORY_NAME_ALIASES[raw.toLowerCase()] && liveSlug) return `/shop/${liveSlug}`;
+    return `/shop/${byName.slug}`;
+  }
+  if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(raw)) return `/shop/${raw}`;
+  return `/shop/${slugifyCategory(raw)}`;
+};
+
+const normalizeCategoryKey = (value = '') =>
+  String(value)
+    .toLowerCase()
+    .trim()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)+/g, '');
+
+/** Match products still stored under the old category name after an admin rename. */
+export const productBelongsToCategory = (productCategory, category) => {
+  if (!category) return false;
+  const productName = String(productCategory || '').trim();
+  if (!productName) return false;
+  if (productName.toLowerCase() === String(category.name || '').trim().toLowerCase()) return true;
+
+  const productKey = normalizeCategoryKey(productName);
+  const categoryKey = normalizeCategoryKey(category.name);
+  const categorySlug = normalizeCategoryKey(category.slug);
+  if (productKey && (productKey === categoryKey || productKey === categorySlug)) return true;
+
+  const fallback =
+    getCategoryBySlug(category.slug) ||
+    getCategoryByName(category.name) ||
+    null;
+  if (fallback && productName.toLowerCase() === fallback.name.toLowerCase()) return true;
+  return false;
 };

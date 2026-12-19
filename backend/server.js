@@ -18,6 +18,7 @@ import seoRoutes from './routes/seoRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
 import faqRoutes from './routes/faqRoutes.js';
 import adminAuthRoutes from './routes/adminAuthRoutes.js';
+import adminNotificationRoutes from './routes/adminNotificationRoutes.js';
 import inventoryRoutes from './routes/inventoryRoutes.js';
 import restockRoutes from './routes/restockRoutes.js';
 import exportRoutes from './routes/exportRoutes.js';
@@ -131,6 +132,7 @@ app.get('/api/health', (req, res) => {
 app.use('/', seoRoutes);
 
 // API Routes
+app.use('/api/admin/notifications', adminNotificationRoutes);
 app.use('/api/admin', adminAuthRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);

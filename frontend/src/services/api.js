@@ -223,6 +223,20 @@ export const restockSubscribeApi = (email, productId) =>
   api.post(`/restock/subscribe`, { email, productId });
 export const fetchRestockSubscriptionsApi = () => api.get(`/restock/subscriptions`);
 
+// Admin delivery notifications
+export const ADMIN_NOTIFICATIONS_CHANGED_EVENT = 'aura-admin-notifications-changed';
+export const notifyAdminNotificationsChanged = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(ADMIN_NOTIFICATIONS_CHANGED_EVENT));
+  }
+};
+export const fetchAdminNotificationsApi = (params = {}) =>
+  api.get(`/admin/notifications`, { params });
+export const markAdminNotificationReadApi = (id) =>
+  api.patch(`/admin/notifications/${encodeURIComponent(id)}/read`);
+export const markAllAdminNotificationsReadApi = () =>
+  api.patch(`/admin/notifications/read-all`);
+
 // Shop the Look
 export const fetchProductLookApi = (idOrSlug) =>
   api.get(`/products/${encodeURIComponent(idOrSlug)}/look`);

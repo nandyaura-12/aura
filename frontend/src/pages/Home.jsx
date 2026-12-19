@@ -16,7 +16,7 @@ import {
   jewellery,
 } from '../data/images';
 import { formatInr, productPath } from '../data/catalog';
-import { SHOP_CATEGORIES, categoryPath, getCategoryByName } from '../data/shopCategories';
+import { SHOP_CATEGORIES, categoryPath } from '../data/shopCategories';
 import {
   PAGE_SEO,
   organizationJsonLd,
@@ -29,6 +29,7 @@ import '../styles/pages/Home.css';
 
 const homeCategoryFallback = SHOP_CATEGORIES.filter((c) => c.group === 'type').slice(0, 4).map((c) => ({
   name: c.name,
+  slug: c.slug,
   image: c.image,
 }));
 
@@ -160,6 +161,7 @@ const Home = () => {
           setCategories(
             activeCategories.map((category) => ({
               name: category.name,
+              slug: category.slug,
               image: category.image || jewellery.img05,
             }))
           );
@@ -270,7 +272,7 @@ const Home = () => {
             {visibleCategories.map((cat) => (
               <Link
                 key={cat.name}
-                to={getCategoryByName(cat.name) ? categoryPath(cat.name) : '/collections'}
+                to={categoryPath(cat.slug || cat.name)}
                 className="category-card"
               >
                 <img src={cat.image} alt={`${cat.name} fashion jewellery`} loading="lazy" />

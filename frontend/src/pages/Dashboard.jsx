@@ -1,7 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import StatCard from '../components/StatCard';
-import { IndianRupee, ShoppingBag, Gem, Users, ArrowUpRight, Award, Sparkles } from 'lucide-react';
-import { fetchOrders, fetchProducts, fetchCustomers } from '../services/api';
+import { IndianRupee, ShoppingBag, Gem, Users, ArrowUpRight, Sparkles, Bell, CheckCheck } from 'lucide-react';
+import {
+  ADMIN_NOTIFICATIONS_CHANGED_EVENT,
+  fetchOrders,
+  fetchProducts,
+  fetchCustomers,
+  fetchAdminNotificationsApi,
+  markAdminNotificationReadApi,
+  markAllAdminNotificationsReadApi,
+  notifyAdminNotificationsChanged,
+} from '../services/api';
 import { formatInr } from '../data/catalog';
 import { Link } from 'react-router-dom';
 
@@ -13,7 +22,23 @@ const Dashboard = () => {
     totalCustomers: 3,
   });
   const [recentOrders, setRecentOrders] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [notifLoading, setNotifLoading] = useState(true);
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      setNotifLoading(true);
+      const res = await fetchAdminNotificationsApi({ limit: 20 });
+      setNotifications(res.data?.notifications || []);
+      setUnreadCount(Number(res.data?.unreadCount) || 0);
+    } catch (err) {
+      console.error('Error fetching delivery notifications:', err);
+    } finally {
+      setNotifLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     const loadDashboardData = async () => {
@@ -45,7 +70,36 @@ const Dashboard = () => {
     };
 
     loadDashboardData();
-  }, []);
+    loadNotifications();
+
+    window.addEventListener(ADMIN_NOTIFICATIONS_CHANGED_EVENT, loadNotifications);
+    return () => window.removeEventListener(ADMIN_NOTIFICATIONS_CHANGED_EVENT, loadNotifications);
+  }, [loadNotifications]);
+
+  const handleMarkRead = async (id) => {
+    try {
+      const res = await markAdminNotificationReadApi(id);
+      setNotifications((prev) =>
+        prev.map((n) => (n._id === id ? { ...n, isRead: true } : n))
+      );
+      setUnreadCount(Number(res.data?.unreadCount ?? Math.max(0, unreadCount - 1)));
+      notifyAdminNotificationsChanged();
+    } catch (err) {
+      console.error('Error marking notification read:', err);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    if (!unreadCount) return;
+    try {
+      await markAllAdminNotificationsReadApi();
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setUnreadCount(0);
+      notifyAdminNotificationsChanged();
+    } catch (err) {
+      console.error('Error marking all notifications read:', err);
+    }
+  };
 
   return (
     <div>
@@ -140,7 +194,124 @@ const Dashboard = () => {
               ) : (
                 <tr>
                   <td colSpan="6" style={{ textAlign: 'center', padding: '2rem' }}>
-                    Loading recent antique purchases...
+                    {loading ? 'Loading recent antique purchases...' : 'No recent orders yet.'}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="card-table-wrapper admin-mobile-table-wrap" style={{ marginTop: '1.5rem' }}>
+        <div className="table-header-bar">
+          <div>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Bell size={18} />
+              Delivery Notifications
+              {unreadCount > 0 && (
+                <span className="badge badge-processing" style={{ fontSize: '0.75rem' }}>
+                  {unreadCount} unread
+                </span>
+              )}
+            </h3>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+              Automatic admin alerts recorded when orders are marked Delivered
+            </p>
+          </div>
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ fontSize: '0.85rem' }}
+              onClick={handleMarkAllRead}
+            >
+              <CheckCheck size={16} /> Mark All Read
+            </button>
+          )}
+        </div>
+
+        <div className="table-container">
+          <table className="custom-table admin-mobile-table">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Summary</th>
+                <th>Email Alert</th>
+                <th>Status</th>
+                <th>Notified At</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {notifications.length > 0 ? (
+                notifications.map((item) => (
+                  <tr
+                    key={item._id}
+                    style={item.isRead ? undefined : { background: 'rgba(61, 67, 30, 0.04)' }}
+                  >
+                    <td data-label="Order ID" style={{ fontWeight: '700', fontFamily: 'var(--font-mono)' }}>
+                      <Link
+                        to={`/admin/orders?q=${encodeURIComponent(item.orderId || '')}`}
+                        style={{ color: 'var(--primary-gold)', textDecoration: 'none' }}
+                      >
+                        {item.orderId}
+                      </Link>
+                    </td>
+                    <td data-label="Summary">
+                      <div style={{ fontWeight: item.isRead ? '600' : '800' }}>{item.title}</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{item.message}</div>
+                    </td>
+                    <td data-label="Email Alert">
+                      <span
+                        className={`badge ${
+                          item.emailStatus === 'sent'
+                            ? 'badge-delivered'
+                            : item.emailStatus === 'failed'
+                              ? 'badge-cancelled'
+                              : 'badge-pending'
+                        }`}
+                        title={item.emailError || ''}
+                      >
+                        {item.emailStatus || 'skipped'}
+                      </span>
+                    </td>
+                    <td data-label="Status">
+                      <span className={`badge ${item.isRead ? 'badge-delivered' : 'badge-processing'}`}>
+                        {item.isRead ? 'Read' : 'Unread'}
+                      </span>
+                    </td>
+                    <td data-label="Notified At" style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>
+                      {new Date(item.createdAt || Date.now()).toLocaleString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </td>
+                    <td data-label="Action">
+                      {!item.isRead ? (
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ padding: '0.35rem 0.7rem', fontSize: '0.78rem' }}
+                          onClick={() => handleMarkRead(item._id)}
+                        >
+                          Mark read
+                        </button>
+                      ) : (
+                        <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="6" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
+                    {notifLoading
+                      ? 'Loading delivery notifications...'
+                      : 'No delivery notifications recorded yet. Mark an order as Delivered to create one.'}
                   </td>
                 </tr>
               )}

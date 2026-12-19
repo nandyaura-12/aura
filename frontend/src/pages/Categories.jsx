@@ -189,6 +189,11 @@ const Categories = () => {
     }
   };
 
+  const handleRemoveImage = () => {
+    setFormData((prev) => ({ ...prev, image: '' }));
+    if (imageInputRef.current) imageInputRef.current.value = '';
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const name = String(formData.name || '').trim();
@@ -629,7 +634,11 @@ const Categories = () => {
               tabIndex={0}
             >
               <Upload size={20} className="upload-dropzone__icon" />
-              <div>Click to upload category banner</div>
+              <div>
+                {formData.image
+                  ? 'Click to replace category banner'
+                  : 'Click to upload category banner'}
+              </div>
               <input
                 ref={imageInputRef}
                 type="file"
@@ -639,11 +648,31 @@ const Categories = () => {
               />
             </div>
             {formData.image && (
-              <img
-                src={mediaUrl(formData.image) || formData.image}
-                alt="preview"
-                className="category-form-preview"
-              />
+              <div className="category-form-preview-wrap">
+                <img
+                  src={mediaUrl(formData.image) || formData.image}
+                  alt="preview"
+                  className="category-form-preview"
+                />
+                <div className="category-form-preview-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => imageInputRef.current?.click()}
+                    disabled={saving}
+                  >
+                    <Upload size={14} /> Change Image
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm category-form-preview-remove"
+                    onClick={handleRemoveImage}
+                    disabled={saving}
+                  >
+                    <Trash2 size={14} /> Remove Image
+                  </button>
+                </div>
+              </div>
             )}
           </div>
 

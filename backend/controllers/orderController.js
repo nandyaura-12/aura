@@ -9,6 +9,7 @@ import {
 import { resolveOrderShipping } from '../utils/resolveOrderShipping.js';
 import { resolvePricedOrderItems } from '../utils/orderPricing.js';
 import { makeSecureOrderId, toCustomerOrder } from '../utils/orderPublic.js';
+import { notifyAdminOrderDelivered } from '../utils/adminDeliveryNotify.js';
 
 const auditPaymentTransition = ({ orderId, from, to, actor, reason }) => {
   console.info(
@@ -271,6 +272,11 @@ export const updateOrderStatus = async (req, res) => {
     }
 
     const updatedOrder = await order.save();
+
+    if (prevOrderStatus !== 'Delivered' && updatedOrder.orderStatus === 'Delivered') {
+      await notifyAdminOrderDelivered(updatedOrder, actor, { backgroundEmail: true });
+    }
+
     res.json(updatedOrder);
   } catch (error) {
     res.status(error.status || 400).json({ message: error.message });

@@ -295,6 +295,35 @@
   border-top: 1px solid var(--border);
 }
 
+.category-form-preview-wrap {
+  margin-top: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.category-form-preview-wrap .category-form-preview {
+  margin-top: 0;
+}
+
+.category-form-preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.category-form-preview-remove {
+  color: #b42318;
+  border-color: rgba(180, 35, 24, 0.28);
+}
+
+.category-form-preview-remove:hover {
+  background: rgba(180, 35, 24, 0.08);
+  border-color: rgba(180, 35, 24, 0.45);
+  color: #912018;
+}
+
 @media (max-width: 560px) {
   .category-view__actions {
     flex-direction: column-reverse;

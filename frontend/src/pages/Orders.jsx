@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { fetchOrders, updateOrderStatusApi } from '../services/api';
+import { fetchOrders, updateOrderStatusApi, notifyAdminNotificationsChanged } from '../services/api';
 import Modal from '../components/Modal';
 import { toast } from '../lib/toast';
 import { Eye, Search, ChevronDown, Download } from 'lucide-react';
@@ -91,6 +91,9 @@ const Orders = () => {
       setRowStatusOpenId(null);
       await updateOrderStatusApi(orderId, { orderStatus: newStatus });
       toast.success(`Order status updated to ${newStatus}`);
+      if (newStatus === 'Delivered') {
+        notifyAdminNotificationsChanged();
+      }
       loadOrders();
     } catch (err) {
       toast.error('Error updating order status: ' + (err.response?.data?.message || err.message));

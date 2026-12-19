@@ -77,6 +77,209 @@
   position: relative;
 }
 
+.notif-menu {
+  position: relative;
+}
+
+.notif-bell-btn {
+  position: relative;
+}
+
+.notif-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--olive);
+  color: var(--white);
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  border: 2px solid var(--white);
+}
+
+.notif-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(360px, calc(100vw - 2rem));
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 16px 38px rgba(26, 26, 20, 0.16);
+  z-index: 120;
+  overflow: hidden;
+}
+
+.notif-dropdown__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.8rem 0.95rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--cream);
+}
+
+.notif-dropdown__title {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.notif-dropdown__sub {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.notif-dropdown__mark-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--olive);
+  border-radius: var(--radius-pill);
+  padding: 0.3rem 0.65rem;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.notif-dropdown__mark-all:hover {
+  background: var(--cream-deep);
+  border-color: var(--olive-soft);
+}
+
+.notif-dropdown__list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.notif-dropdown__empty {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.notif-dropdown__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.75rem 0.95rem;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: var(--white);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.notif-dropdown__item:last-child {
+  border-bottom: none;
+}
+
+.notif-dropdown__item:hover {
+  background: var(--cream);
+}
+
+.notif-dropdown__item.is-unread {
+  background: rgba(61, 67, 30, 0.05);
+}
+
+.notif-dropdown__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 0.38rem;
+  flex-shrink: 0;
+  background: transparent;
+}
+
+.notif-dropdown__item.is-unread .notif-dropdown__dot {
+  background: var(--olive);
+}
+
+.notif-dropdown__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.notif-dropdown__item-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.notif-dropdown__item-msg {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.notif-dropdown__item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.notif-email-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-pill);
+  text-transform: capitalize;
+  background: var(--cream-deep);
+  color: var(--text-muted);
+}
+
+.notif-email-pill.is-sent {
+  background: var(--status-delivered-bg, #e6f4ea);
+  color: var(--status-delivered, #1e7e34);
+}
+
+.notif-email-pill.is-failed {
+  background: var(--status-cancelled-bg, #fdecea);
+  color: var(--status-cancelled, #b42318);
+}
+
+.notif-dropdown__foot {
+  padding: 0.6rem 0.95rem;
+  border-top: 1px solid var(--border);
+  background: var(--cream);
+  text-align: center;
+}
+
+.notif-dropdown__view-all {
+  border: none;
+  background: transparent;
+  color: var(--olive);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.notif-dropdown__view-all:hover {
+  text-decoration: underline;
+}
+
 .admin-badge {
   display: flex;
   align-items: center;
@@ -260,6 +463,14 @@
   .avatar {
     width: 32px;
     height: 32px;
+  }
+
+  .notif-dropdown {
+    position: fixed;
+    top: 66px;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
   }
 }
 

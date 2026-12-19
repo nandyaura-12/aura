@@ -24,6 +24,8 @@ import {
   getCategoryBySlug,
   categoryPath,
   slugifyCategory,
+  productBelongsToCategory,
+  resolveCategorySlug,
 } from '../data/shopCategories';
 import { CATEGORY_SEO } from '../data/seoConfig';
 import { fetchProducts, fetchCategories } from '../services/api';
@@ -107,7 +109,9 @@ const CategoryShop = () => {
     let cancelled = false;
     const local = getCategoryBySlug(categorySlug);
     setCategory(local || null);
-    setCategoryReady(true);
+    // Unknown / renamed slugs must wait for the API. Redirecting immediately sends
+    // Bangles & Bracelet (/shop/bangles-and-bracelet) back to Home.
+    setCategoryReady(Boolean(local));
     setFilters(defaultFilters);
     setSort('featured');
     setSortOpen(false);
@@ -125,21 +129,24 @@ const CategoryShop = () => {
         setCategories(list);
         const matched =
           list.find((item) => item.slug === categorySlug) ||
+          list.find((item) => resolveCategorySlug(item.slug) === resolveCategorySlug(categorySlug)) ||
           getCategoryBySlug(categorySlug) ||
           null;
         setCategory((prev) => {
-          if (!matched) return null;
+          if (!matched) return local || null;
           // Keep same reference when slug/name unchanged so product fetch / sort state is not reset.
           if (prev && prev.slug === matched.slug && prev.name === matched.name) {
             return { ...prev, ...matched, slug: matched.slug, name: matched.name };
           }
           return matched;
         });
+        setCategoryReady(true);
       })
       .catch(() => {
         if (cancelled) return;
         setCategories(SHOP_CATEGORIES);
         setCategory(getCategoryBySlug(categorySlug) || null);
+        setCategoryReady(true);
       });
 
     return () => {
@@ -149,16 +156,16 @@ const CategoryShop = () => {
 
   // Fetch products by category name — do not reset sort when API only refreshes the same category.
   useEffect(() => {
-    const categoryName = category?.name;
-    if (!categoryName) return undefined;
+    if (!category) return undefined;
     let cancelled = false;
     setLoading(true);
 
-    fetchProducts('', categoryName)
+    fetchProducts()
       .then((res) => {
         if (cancelled) return;
         const active = (res.data || [])
           .filter((product) => product.status !== 'Draft')
+          .filter((product) => productBelongsToCategory(product.category, category))
           .map(toStoreProduct);
         setProducts(active);
       })
@@ -172,7 +179,7 @@ const CategoryShop = () => {
     return () => {
       cancelled = true;
     };
-  }, [category?.name]);
+  }, [category]);
 
   const priceBounds = useMemo(() => {
     if (!products.length) return { min: 0, max: 50000 };
@@ -463,7 +470,7 @@ const CategoryShop = () => {
   );
 
   const slugKey = category.slug || categorySlug || slugifyCategory(category.name);
-  const categorySeo = CATEGORY_SEO[slugKey] || {
+  const categorySeo = CATEGORY_SEO[slugKey] || CATEGORY_SEO[resolveCategorySlug(slugKey)] || {
     title: `${category.name} | Fashion Jewellery | Nandys Aura`,
     description:
       category.description ||

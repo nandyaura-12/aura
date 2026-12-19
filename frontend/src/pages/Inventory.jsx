@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   fetchInventoryApi,
   updateInventorySettingsApi,
@@ -10,8 +10,14 @@ import {
 import StatCard from '../components/StatCard';
 import { toast } from '../lib/toast';
 import { formatInr } from '../data/catalog';
-import { Download, Package, AlertTriangle, Boxes, TrendingDown } from 'lucide-react';
+import { Download, Package, AlertTriangle, Boxes, TrendingDown, ChevronDown, Check } from 'lucide-react';
 import '../styles/pages/Inventory.css';
+
+const ACTION_OPTIONS = [
+  { value: 'stock_in', label: 'Stock in' },
+  { value: 'stock_out', label: 'Stock out' },
+  { value: 'adjustment', label: 'Set absolute stock' },
+];
 
 const Inventory = () => {
   const [data, setData] = useState(null);
@@ -29,6 +35,38 @@ const Inventory = () => {
     reason: '',
   });
   const [adjusting, setAdjusting] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const productDropdownRef = useRef(null);
+  const actionDropdownRef = useRef(null);
+
+  useEffect(() => {
+    if (!openDropdown) return undefined;
+    const onPointerDown = (e) => {
+      if (
+        openDropdown === 'product' &&
+        productDropdownRef.current &&
+        !productDropdownRef.current.contains(e.target)
+      ) {
+        setOpenDropdown(null);
+      }
+      if (
+        openDropdown === 'action' &&
+        actionDropdownRef.current &&
+        !actionDropdownRef.current.contains(e.target)
+      ) {
+        setOpenDropdown(null);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setOpenDropdown(null);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openDropdown]);
 
   const loadAll = async () => {
     try {
@@ -130,26 +168,41 @@ const Inventory = () => {
         <StatCard title="Out of stock" value={summary.outOfStockCount || 0} icon={TrendingDown} />
       </div>
 
-      <div className="card-table-wrapper" style={{ marginBottom: '1.25rem', padding: '1rem' }}>
-        <h3 className="inventory-section-title">Low-stock threshold</h3>
-        <div className="inventory-preset-threshold">
-          <label htmlFor="inv-threshold">Alert when stock ≤</label>
-          <input
-            id="inv-threshold"
-            type="number"
-            min={0}
-            step={1}
-            value={threshold}
-            onChange={(e) => setThreshold(e.target.value)}
-          />
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={savingThreshold}
-            onClick={saveThreshold}
-          >
-            {savingThreshold ? 'Saving…' : 'Save'}
-          </button>
+      <div className="card-table-wrapper inventory-threshold-card">
+        <div className="inventory-threshold-head">
+          <div>
+            <h3 className="inventory-section-title" style={{ marginBottom: '0.2rem' }}>
+              Low-stock threshold
+            </h3>
+            <p className="inventory-section-sub">
+              Flag items as low stock when available units drop at or below this level
+            </p>
+          </div>
+          <div className="inventory-preset-threshold">
+            <label htmlFor="inv-threshold" className="inventory-inline-label">
+              Alert when stock &le;
+            </label>
+            <div className="inventory-num-wrap">
+              <input
+                id="inv-threshold"
+                type="number"
+                min={0}
+                step={1}
+                className="inventory-num-input"
+                value={threshold}
+                onChange={(e) => setThreshold(e.target.value)}
+              />
+              <span className="inventory-num-unit">pcs</span>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary inventory-save-btn"
+              disabled={savingThreshold}
+              onClick={saveThreshold}
+            >
+              {savingThreshold ? 'Saving…' : 'Save'}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -158,34 +211,106 @@ const Inventory = () => {
         <form className="inventory-adjust-form" onSubmit={submitAdjust}>
           <div className="form-group">
             <label htmlFor="adj-product">Product</label>
-            <select
-              id="adj-product"
-              className="form-control"
-              value={adjust.productId}
-              onChange={(e) => setAdjust((p) => ({ ...p, productId: e.target.value }))}
-              required
-            >
-              <option value="">Select product…</option>
-              {(data?.products || []).map((p) => (
-                <option key={p._id} value={p._id}>
-                  {p.name} ({p.sku || p._id}) — {p.stock} pcs
-                </option>
-              ))}
-            </select>
+            <div className="inventory-select" ref={productDropdownRef}>
+              <button
+                id="adj-product"
+                type="button"
+                className={`inventory-select__trigger${openDropdown === 'product' ? ' is-open' : ''}${!adjust.productId ? ' is-placeholder' : ''}`}
+                aria-haspopup="listbox"
+                aria-expanded={openDropdown === 'product'}
+                onClick={() => setOpenDropdown((cur) => (cur === 'product' ? null : 'product'))}
+              >
+                <span className="inventory-select__text">
+                  {(() => {
+                    const selected = (data?.products || []).find((p) => p._id === adjust.productId);
+                    return selected
+                      ? `${selected.name} (${selected.sku || selected._id}) — ${selected.stock} pcs`
+                      : 'Select product…';
+                  })()}
+                </span>
+                <ChevronDown size={16} className="inventory-select__chevron" />
+              </button>
+              {openDropdown === 'product' && (
+                <div className="inventory-select__menu" role="listbox" aria-label="Select product">
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={!adjust.productId}
+                    className={`inventory-select__option${!adjust.productId ? ' is-selected' : ''}`}
+                    onClick={() => {
+                      setAdjust((p) => ({ ...p, productId: '' }));
+                      setOpenDropdown(null);
+                    }}
+                  >
+                    <span>Select product…</span>
+                    {!adjust.productId && <Check size={15} />}
+                  </button>
+                  {(data?.products || []).map((p) => {
+                    const isSelected = adjust.productId === p._id;
+                    return (
+                      <button
+                        key={p._id}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        className={`inventory-select__option${isSelected ? ' is-selected' : ''}`}
+                        onClick={() => {
+                          setAdjust((prev) => ({ ...prev, productId: p._id }));
+                          setOpenDropdown(null);
+                        }}
+                      >
+                        <span className="inventory-select__option-label">
+                          {p.name} ({p.sku || p._id}) — {p.stock} pcs
+                        </span>
+                        {isSelected && <Check size={15} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
           <div className="form-row">
             <div className="form-group">
               <label htmlFor="adj-action">Action</label>
-              <select
-                id="adj-action"
-                className="form-control"
-                value={adjust.action}
-                onChange={(e) => setAdjust((p) => ({ ...p, action: e.target.value }))}
-              >
-                <option value="stock_in">Stock in</option>
-                <option value="stock_out">Stock out</option>
-                <option value="adjustment">Set absolute stock</option>
-              </select>
+              <div className="inventory-select" ref={actionDropdownRef}>
+                <button
+                  id="adj-action"
+                  type="button"
+                  className={`inventory-select__trigger${openDropdown === 'action' ? ' is-open' : ''}`}
+                  aria-haspopup="listbox"
+                  aria-expanded={openDropdown === 'action'}
+                  onClick={() => setOpenDropdown((cur) => (cur === 'action' ? null : 'action'))}
+                >
+                  <span className="inventory-select__text">
+                    {ACTION_OPTIONS.find((opt) => opt.value === adjust.action)?.label || 'Stock in'}
+                  </span>
+                  <ChevronDown size={16} className="inventory-select__chevron" />
+                </button>
+                {openDropdown === 'action' && (
+                  <div className="inventory-select__menu" role="listbox" aria-label="Select action">
+                    {ACTION_OPTIONS.map((opt) => {
+                      const isSelected = adjust.action === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          className={`inventory-select__option${isSelected ? ' is-selected' : ''}`}
+                          onClick={() => {
+                            setAdjust((p) => ({ ...p, action: opt.value }));
+                            setOpenDropdown(null);
+                          }}
+                        >
+                          <span>{opt.label}</span>
+                          {isSelected && <Check size={15} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
             <div className="form-group">
               <label htmlFor="adj-qty">Quantity</label>
@@ -314,17 +439,23 @@ const Inventory = () => {
           <h3 className="inventory-section-title" style={{ margin: 0, flex: 1 }}>
             Dead stock (no paid sales in period)
           </h3>
-          <label style={{ fontSize: '0.8rem' }}>
-            Days{' '}
-            <input
-              type="number"
-              min={30}
-              max={365}
-              value={deadDays}
-              onChange={(e) => setDeadDays(Number(e.target.value) || 90)}
-              style={{ width: '4rem', marginLeft: '0.35rem' }}
-            />
-          </label>
+          <div className="inventory-days-control">
+            <label htmlFor="inv-dead-days" className="inventory-inline-label">
+              Lookback
+            </label>
+            <div className="inventory-num-wrap">
+              <input
+                id="inv-dead-days"
+                type="number"
+                min={30}
+                max={365}
+                className="inventory-num-input"
+                value={deadDays}
+                onChange={(e) => setDeadDays(Number(e.target.value) || 90)}
+              />
+              <span className="inventory-num-unit">days</span>
+            </div>
+          </div>
         </div>
         <p style={{ padding: '0 1rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
           {deadStock?.basis || ''} · {deadStock?.count ?? 0} items
