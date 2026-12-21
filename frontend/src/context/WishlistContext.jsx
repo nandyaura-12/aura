@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { toast } from '../lib/toast';
+import { useCart } from './CartContext';
 
 const STORAGE_KEY = 'aura-wishlist-v1';
 const WishlistContext = createContext(null);
@@ -38,10 +39,27 @@ export const normalizeWishlistItem = (product) => {
 
 export const WishlistProvider = ({ children }) => {
   const [items, setItems] = useState(loadWishlist);
+  const { items: cartItems } = useCart();
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   }, [items]);
+
+  // Remove any wishlisted product once it is added to the cart.
+  useEffect(() => {
+    if (!cartItems?.length) return;
+    const cartKeys = new Set();
+    cartItems.forEach((c) => {
+      if (c.id) cartKeys.add(String(c.id));
+      if (c.slug) cartKeys.add(String(c.slug));
+    });
+    setItems((prev) => {
+      const next = prev.filter(
+        (w) => !cartKeys.has(String(w.id)) && (!w.slug || !cartKeys.has(String(w.slug)))
+      );
+      return next.length === prev.length ? prev : next;
+    });
+  }, [cartItems]);
 
   const isWishlisted = (id) => items.some((item) => item.id === id);
 

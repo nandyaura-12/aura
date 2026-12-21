@@ -105,9 +105,9 @@ const Orders = () => {
       ? orders
       : orders.filter((order) => order.paymentStatus === paymentFilter);
 
-  const handleExportPdf = (order) => {
+  const handleExportPdf = async (order) => {
     try {
-      downloadOrderInvoicePdf(order);
+      await downloadOrderInvoicePdf(order);
       toast.success(`Invoice ${order.orderId} downloaded`);
     } catch (err) {
       toast.error(err.message || 'Could not export invoice PDF.');

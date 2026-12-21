@@ -209,13 +209,13 @@ const Reports = () => {
     toast.success('Excel (.xls) report downloaded');
   };
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
     if (!hasReportRows && !(reportData.salesTrend || []).length) {
       toast.error('No filtered sales data to export. Adjust date or piece filter.');
       return;
     }
     try {
-      downloadSalesReportPdf({
+      await downloadSalesReportPdf({
         startDate,
         endDate,
         productFilter: selectedProduct,

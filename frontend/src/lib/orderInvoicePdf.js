@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { SALES_POLICY, SUPPORT_EMAIL } from '../data/storePolicies';
+import { drawPdfLeftBrandLogo } from './pdfBrandHeader';
 
 const money = (amount) =>
   `Rs ${Number(amount || 0).toLocaleString('en-IN', {
@@ -29,7 +30,7 @@ export const downloadOrderInvoicePdf = (order) => {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const pageW = doc.internal.pageSize.getWidth();
   const margin = 16;
-  let y = 18;
+  let y = 14;
 
   const line = (x1, y1, x2) => {
     doc.setDrawColor(180, 175, 160);
@@ -37,26 +38,23 @@ export const downloadOrderInvoicePdf = (order) => {
     doc.line(x1, y1, x2, y1);
   };
 
-  // Header
+  // Header — Nandys Aura logo on the left, invoice metadata on the right
+  const logoBottomY = drawPdfLeftBrandLogo(doc, { x: margin, topY: y, height: 21 });
+
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(18);
+  doc.setFontSize(10);
   doc.setTextColor(61, 67, 30);
-  doc.text('NANDYS AURA', margin, y);
+  doc.text('Tax Invoice / Order Receipt', pageW - margin, y + 5, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor(120, 115, 100);
-  doc.text('Tax Invoice / Order Receipt', pageW - margin, y, { align: 'right' });
-
-  y += 6;
   doc.setFontSize(9);
-  doc.text('Minimalist jewellery', margin, y);
-  doc.text(`Invoice #: ${order.orderId || '—'}`, pageW - margin, y, { align: 'right' });
+  doc.setTextColor(120, 115, 100);
+  doc.text(`Invoice #: ${order.orderId || '—'}`, pageW - margin, y + 11, { align: 'right' });
+  doc.text(`Placed: ${formatOrderDateTime(order.createdAt)}`, pageW - margin, y + 16, {
+    align: 'right',
+  });
 
-  y += 5;
-  doc.text(`Placed: ${formatOrderDateTime(order.createdAt)}`, pageW - margin, y, { align: 'right' });
-
-  y += 8;
+  y = Math.max(logoBottomY, y + 18) + 6;
   line(margin, y, pageW - margin);
   y += 8;
 

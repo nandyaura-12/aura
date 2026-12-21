@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { drawPdfLeftBrandLogo } from './pdfBrandHeader';
 
 const OLIVE = [61, 67, 30];
 const OLIVE_SOFT = [122, 130, 88];
@@ -94,7 +95,7 @@ export const downloadSalesReportPdf = ({
   const pageH = doc.internal.pageSize.getHeight();
   const margin = 14;
   const contentW = pageW - margin * 2;
-  let y = 16;
+  let y = 14;
 
   const ensureSpace = (needed) => {
     if (y + needed <= pageH - 14) return;
@@ -108,25 +109,22 @@ export const downloadSalesReportPdf = ({
     doc.line(margin, y, pageW - margin, y);
   };
 
-  // Header
+  // Header — Nandys Aura logo on the left, report metadata on the right
+  const logoBottomY = drawPdfLeftBrandLogo(doc, { x: margin, topY: y, height: 21 });
+
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(18);
+  doc.setFontSize(10);
   doc.setTextColor(...OLIVE);
-  doc.text('NANDYS AURA', margin, y);
+  doc.text('Sales & Revenue Report', pageW - margin, y + 6, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor(...MUTED);
-  doc.text('Sales & Revenue Report', pageW - margin, y, { align: 'right' });
-
-  y += 6;
   doc.setFontSize(9);
-  doc.text('Minimalist jewellery', margin, y);
-  doc.text(`Generated: ${new Date().toLocaleString('en-IN')}`, pageW - margin, y, {
+  doc.setTextColor(...MUTED);
+  doc.text(`Generated: ${new Date().toLocaleString('en-IN')}`, pageW - margin, y + 12, {
     align: 'right',
   });
 
-  y += 7;
+  y = Math.max(logoBottomY, y + 16) + 5;
   hr();
   y += 7;
 

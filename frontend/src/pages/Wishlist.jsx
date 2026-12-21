@@ -41,7 +41,8 @@ const Wishlist = () => {
       stock: item.stock || 8,
       qty: 1,
     });
-    toast.success(`Added ${item.title} to your cart!`);
+    removeFromWishlist(item.id);
+    toast.success(`Moved ${item.title} to your cart!`);
   };
 
   return (
