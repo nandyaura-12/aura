@@ -12,7 +12,10 @@ import {
   DEFAULT_STORE_SETTINGS,
   getShippingSettings,
   getStoreSettings,
-  saveStoreSettings,
+  loadShippingSettings,
+  loadStoreSettings,
+  applyRemoteShippingSettings,
+  saveStoreSettingsToApi,
   STORE_SETTINGS_CHANGED,
 } from '../data/storeSettings';
 import {
@@ -115,6 +118,7 @@ const Settings = () => {
   const [emailError, setEmailError] = useState('');
   const [shipping, setShipping] = useState(() => shippingToForm());
   const [shippingSaving, setShippingSaving] = useState(false);
+  const [storeSaving, setStoreSaving] = useState(false);
 
   useEffect(() => {
     if (!hash || !SETTINGS_SECTIONS[section]) {
@@ -126,6 +130,12 @@ const Settings = () => {
     const refresh = () => setStore(getStoreSettings());
     window.addEventListener(STORE_SETTINGS_CHANGED, refresh);
     window.addEventListener('storage', refresh);
+    loadStoreSettings()
+      .then(setStore)
+      .catch(() => {
+        setStore(getStoreSettings());
+        toast.error('Could not load store settings from the server.');
+      });
     return () => {
       window.removeEventListener(STORE_SETTINGS_CHANGED, refresh);
       window.removeEventListener('storage', refresh);
@@ -135,6 +145,12 @@ const Settings = () => {
   useEffect(() => {
     if (active !== 'shipping') return;
     setShipping(shippingToForm(getShippingSettings()));
+    loadShippingSettings()
+      .then(() => setShipping(shippingToForm(getShippingSettings())))
+      .catch(() => {
+        setShipping(shippingToForm(getShippingSettings()));
+        toast.error('Could not load delivery charges from the server.');
+      });
   }, [active]);
 
   const updateStore = (field) => (e) => {
@@ -252,32 +268,22 @@ const Settings = () => {
       slabs,
     };
 
-    const local = saveStoreSettings({
-      shippingEnabled: payload.enabled,
-      shippingOriginPincode: payload.originPincode,
-      shippingOriginLabel: payload.originLabel,
-      shippingFreeMin: payload.freeShippingMin,
-      shippingSlabs: payload.slabs,
-    });
-    if (!local.ok) {
-      setShippingSaving(false);
-      toast.error(local.message || 'Could not save delivery charges.');
-      return;
-    }
-
-    setShipping(shippingToForm(getShippingSettings(local.settings)));
-
     try {
-      await updateShippingConfigApi(payload);
+      const res = await updateShippingConfigApi(payload);
+      if (!res?.data || typeof res.data !== 'object') {
+        throw new Error('Delivery charges were not saved.');
+      }
+      applyRemoteShippingSettings(res.data);
+      setShipping(shippingToForm(getShippingSettings()));
       toast.success('Delivery charges saved. Checkout will use these rates.');
-    } catch {
-      toast.success('Delivery charges saved on this browser. Deploy backend to sync across devices.');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not save delivery charges.');
     } finally {
       setShippingSaving(false);
     }
   };
 
-  const persistStore = (partial = {}) => {
+  const persistStore = async (partial = {}) => {
     const next = { ...store, ...partial };
     const delay = Number(next.festivalDelayMs);
     if (!Number.isFinite(delay) || delay < 0) {
@@ -288,8 +294,9 @@ const Settings = () => {
       toast.error('Enter a valid store contact email.');
       return false;
     }
-    const result = saveStoreSettings({
+    const payload = {
       ...next,
+      bannerEnabled: next.bannerEnabled !== false,
       bannerText: String(next.bannerText || '').trim() || DEFAULT_STORE_SETTINGS.bannerText,
       contactEmail: next.contactEmail.trim().toLowerCase(),
       contactPhone: String(next.contactPhone || '').trim(),
@@ -297,14 +304,19 @@ const Settings = () => {
       contactAddress: String(next.contactAddress || '').trim(),
       festivalDelayMs: Math.round(delay),
       festivalShowAgain: next.festivalShowAgain === 'forever' ? 'forever' : 'session',
-    });
-    if (!result.ok) {
-      toast.error(result.message);
+    };
+    setStoreSaving(true);
+    try {
+      const saved = await saveStoreSettingsToApi(payload);
+      setStore(saved);
+      toast.success('Settings saved. The storefront will use them right away.');
+      return true;
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not save settings.');
       return false;
+    } finally {
+      setStoreSaving(false);
     }
-    setStore(result.settings);
-    toast.success('Settings saved. The storefront will use them right away.');
-    return true;
   };
 
   const meta = SETTINGS_SECTIONS[active];
@@ -428,6 +440,14 @@ const Settings = () => {
             <label className="settings-check">
               <input
                 type="checkbox"
+                checked={store.bannerEnabled !== false}
+                onChange={updateStore('bannerEnabled')}
+              />
+              Show announcement banner on the storefront
+            </label>
+            <label className="settings-check">
+              <input
+                type="checkbox"
                 checked={Boolean(store.useCustomBanner)}
                 onChange={updateStore('useCustomBanner')}
               />
@@ -446,8 +466,8 @@ const Settings = () => {
               placeholder={DEFAULT_STORE_SETTINGS.bannerText}
             />
             <div className="settings-actions">
-              <button type="submit" className="btn btn-primary">
-                Save banner
+              <button type="submit" className="btn btn-primary" disabled={storeSaving}>
+                {storeSaving ? 'Saving…' : 'Save banner'}
               </button>
               <button
                 type="button"
@@ -531,8 +551,8 @@ const Settings = () => {
               <TextField label="X / Twitter URL" value={store.socialX} onChange={updateStore('socialX')} />
             </div>
 
-            <button type="submit" className="btn btn-primary">
-              Save contact details
+            <button type="submit" className="btn btn-primary" disabled={storeSaving}>
+              {storeSaving ? 'Saving…' : 'Save contact details'}
             </button>
           </form>
         </section>
@@ -586,10 +606,10 @@ const Settings = () => {
             </div>
 
             <p className="settings-note">
-              These settings are saved in this browser and apply immediately on the storefront.
+              These settings apply to the storefront for every visitor. Closing the popup stays on this browser only.
             </p>
-            <button type="submit" className="btn btn-primary">
-              Save festival popup
+            <button type="submit" className="btn btn-primary" disabled={storeSaving}>
+              {storeSaving ? 'Saving…' : 'Save festival popup'}
             </button>
           </form>
         </section>
@@ -714,7 +734,7 @@ const Settings = () => {
 
               <p className="settings-note">
                 Example: 0–50 km → ₹49, 50–150 → ₹99, beyond last limit → last row charge. Rates apply
-                immediately on checkout in this browser.
+                on checkout after they are saved.
               </p>
             </form>
         </section>

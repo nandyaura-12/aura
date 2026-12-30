@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /**
@@ -9,52 +9,53 @@ import react from '@vitejs/plugin-react';
  * added later if non-JS crawlers need static shells — approve before introducing SSR.
  */
 
-// Local Vite → live API by default (same data as production; no local Mongo needed).
-// Use VITE_PROXY_TARGET=http://localhost:5000 for a fully local backend.
-const API_TARGET = process.env.VITE_PROXY_TARGET || 'https://api.nandysaura.com';
-const isRemoteTarget = /^https?:\/\//i.test(API_TARGET) && !/localhost|127\.0\.0\.1/i.test(API_TARGET);
+export default defineConfig(({ mode }) => {
+  // Local Vite → local backend by default. Production builds still use VITE_API_URL.
+  // Override with VITE_PROXY_TARGET if a different API host is needed during development.
+  const env = loadEnv(mode, process.cwd(), '');
+  const API_TARGET =
+    env.VITE_PROXY_TARGET || process.env.VITE_PROXY_TARGET || 'http://localhost:5000';
+  const isRemoteTarget = /^https?:\/\//i.test(API_TARGET) && !/localhost|127\.0\.0\.1/i.test(API_TARGET);
 
-/** Live API rejects browser Origin from localhost — strip it on the proxy hop. */
-const stripLocalOrigin = (proxy) => {
-  proxy.on('proxyReq', (proxyReq) => {
-    proxyReq.removeHeader('origin');
-    proxyReq.removeHeader('referer');
-  });
-};
+  /** Live API rejects browser Origin from localhost — strip it on the proxy hop. */
+  const stripLocalOrigin = (proxy) => {
+    proxy.on('proxyReq', (proxyReq) => {
+      proxyReq.removeHeader('origin');
+      proxyReq.removeHeader('referer');
+    });
+  };
 
-// FAQ admin API is new: until the updated backend is deployed to the live server, dev talks to
-// the local backend (http://localhost:5000) for /api/faqs only. Once it is live, run with
-// VITE_FAQ_PROXY_TARGET=live (or set it equal to the API target) to use the live FAQs again.
-const FAQ_TARGET =
-  process.env.VITE_FAQ_PROXY_TARGET === 'live'
-    ? API_TARGET
-    : process.env.VITE_FAQ_PROXY_TARGET || 'http://localhost:5000';
-const isRemoteFaqTarget = /^https?:\/\//i.test(FAQ_TARGET) && !/localhost|127\.0\.0\.1/i.test(FAQ_TARGET);
+  const FAQ_TARGET =
+    env.VITE_FAQ_PROXY_TARGET === 'live' || process.env.VITE_FAQ_PROXY_TARGET === 'live'
+      ? API_TARGET
+      : env.VITE_FAQ_PROXY_TARGET || process.env.VITE_FAQ_PROXY_TARGET || API_TARGET;
+  const isRemoteFaqTarget = /^https?:\/\//i.test(FAQ_TARGET) && !/localhost|127\.0\.0\.1/i.test(FAQ_TARGET);
 
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    port: 5173,
-    proxy: {
-      // Must stay above '/api' — first matching prefix wins.
-      '/api/faqs': {
-        target: FAQ_TARGET,
-        changeOrigin: true,
-        secure: isRemoteFaqTarget,
-        configure: stripLocalOrigin,
-      },
-      '/api': {
-        target: API_TARGET,
-        changeOrigin: true,
-        secure: isRemoteTarget,
-        configure: stripLocalOrigin,
-      },
-      '/uploads': {
-        target: API_TARGET,
-        changeOrigin: true,
-        secure: isRemoteTarget,
-        configure: stripLocalOrigin,
+  return {
+    plugins: [react()],
+    server: {
+      port: 5173,
+      proxy: {
+        // Must stay above '/api' — first matching prefix wins.
+        '/api/faqs': {
+          target: FAQ_TARGET,
+          changeOrigin: true,
+          secure: isRemoteFaqTarget,
+          configure: stripLocalOrigin,
+        },
+        '/api': {
+          target: API_TARGET,
+          changeOrigin: true,
+          secure: isRemoteTarget,
+          configure: stripLocalOrigin,
+        },
+        '/uploads': {
+          target: API_TARGET,
+          changeOrigin: true,
+          secure: isRemoteTarget,
+          configure: stripLocalOrigin,
+        },
       },
     },
-  },
+  };
 });

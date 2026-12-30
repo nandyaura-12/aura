@@ -50,6 +50,9 @@ const StoreHeader = () => {
       ? settings.bannerText
       : DEFAULT_STORE_SETTINGS.bannerText;
   });
+  const [bannerEnabled, setBannerEnabled] = useState(
+    () => getStoreSettings().bannerEnabled !== false
+  );
   const [user, setUser] = useState(() => getSignedInStoreUser());
   const [signedIn, setSignedIn] = useState(() => isStoreLoggedIn());
   const { itemCount } = useCart();
@@ -73,6 +76,7 @@ const StoreHeader = () => {
   useEffect(() => {
     const applyCustomBanner = () => {
       const settings = getStoreSettings();
+      setBannerEnabled(settings.bannerEnabled !== false);
       if (settings.useCustomBanner) {
         setBanner(settings.bannerText || DEFAULT_STORE_SETTINGS.bannerText);
       } else {
@@ -124,7 +128,7 @@ const StoreHeader = () => {
       observer.disconnect();
       document.documentElement.style.removeProperty('--store-header-height');
     };
-  }, [menuOpen, mobileCollectionsOpen, banner]);
+  }, [menuOpen, mobileCollectionsOpen, banner, bannerEnabled]);
 
   useEffect(() => {
     const syncMarqueeGroups = () => {
@@ -432,23 +436,25 @@ const StoreHeader = () => {
       </nav>
 
       {/* 3. Offer bar below Collection navbar */}
-      <div className="announce-bar" role="note" aria-label={banner}>
-        <div className="announce-marquee" aria-hidden="true">
-          {Array.from({ length: marqueeGroupCount }, (_, group) => (
-            <div
-              className="announce-marquee__group"
-              key={group}
-              ref={group === 0 ? marqueeGroupRef : undefined}
-            >
-              {[0, 1].map((copy) => (
-                <span className="announce-marquee__item" key={copy}>
-                  {banner}
-                </span>
-              ))}
-            </div>
-          ))}
+      {bannerEnabled && (
+        <div className="announce-bar" role="note" aria-label={banner}>
+          <div className="announce-marquee" aria-hidden="true">
+            {Array.from({ length: marqueeGroupCount }, (_, group) => (
+              <div
+                className="announce-marquee__group"
+                key={group}
+                ref={group === 0 ? marqueeGroupRef : undefined}
+              >
+                {[0, 1].map((copy) => (
+                  <span className="announce-marquee__item" key={copy}>
+                    {banner}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {menuOpen && (
         <div className="mobile-nav">

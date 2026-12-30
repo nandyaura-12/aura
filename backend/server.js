@@ -22,6 +22,7 @@ import adminNotificationRoutes from './routes/adminNotificationRoutes.js';
 import inventoryRoutes from './routes/inventoryRoutes.js';
 import restockRoutes from './routes/restockRoutes.js';
 import exportRoutes from './routes/exportRoutes.js';
+import storeSettingsRoutes from './routes/storeSettingsRoutes.js';
 import { assertProductionAdminConfig } from './utils/adminCredentials.js';
 
 dotenv.config();
@@ -143,6 +144,7 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/shipping', shippingRoutes);
+app.use('/api/store-settings', storeSettingsRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/faqs', faqRoutes);
 app.use('/api/inventory', inventoryRoutes);

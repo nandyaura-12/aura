@@ -279,6 +279,10 @@ export const uploadImageApi = (file) => {
   });
 };
 
+// Global store settings
+export const fetchStoreSettingsApi = () => api.get(`/store-settings`);
+export const updateStoreSettingsApi = (settings) => api.put(`/store-settings`, settings);
+
 // Shipping / delivery charges
 export const fetchShippingConfigApi = () => api.get(`/shipping/config`);
 export const updateShippingConfigApi = (config) => api.put(`/shipping/config`, config);

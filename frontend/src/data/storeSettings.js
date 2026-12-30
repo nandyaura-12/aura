@@ -1,4 +1,6 @@
-// Storefront settings edited from Admin > Settings (saved in this browser).
+// Global storefront settings. MongoDB is the source of truth after a successful API load/save.
+import { fetchShippingConfigApi, fetchStoreSettingsApi, updateStoreSettingsApi } from '../services/api';
+
 const STORAGE_KEY = 'aura-store-settings';
 export const STORE_SETTINGS_CHANGED = 'aura-store-settings-changed';
 
@@ -30,19 +32,86 @@ export const DEFAULT_STORE_SETTINGS = {
   ],
 };
 
-const readRaw = () => {
+const GLOBAL_KEYS = [
+  'bannerEnabled',
+  'bannerText',
+  'useCustomBanner',
+  'contactEmail',
+  'contactPhone',
+  'contactWhatsapp',
+  'contactAddress',
+  'socialInstagram',
+  'socialFacebook',
+  'socialLinkedin',
+  'socialX',
+  'festivalEnabled',
+  'festivalDelayMs',
+  'festivalShowAgain',
+];
+
+const SHIPPING_KEYS = [
+  'shippingEnabled',
+  'shippingOriginPincode',
+  'shippingOriginLabel',
+  'shippingFreeMin',
+  'shippingSlabs',
+];
+
+let memoryCache = null;
+let loadPromise = null;
+let shippingLoadPromise = null;
+let storeSettingsConfirmed = false;
+let shippingSettingsConfirmed = false;
+
+const writeCache = (settings) => {
+  memoryCache = settings;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch {
-    return null;
+    /* cache is optional */
   }
+  window.dispatchEvent(new Event(STORE_SETTINGS_CHANGED));
+  return settings;
 };
 
-export const getStoreSettings = () => ({
-  ...DEFAULT_STORE_SETTINGS,
-  ...(readRaw() || {}),
+const pickKeys = (source = {}, keys) => {
+  const next = {};
+  for (const key of keys) {
+    if (source[key] !== undefined) next[key] = source[key];
+  }
+  return next;
+};
+
+const pickGlobal = (source = {}) => pickKeys(source, GLOBAL_KEYS);
+
+const pickShipping = (source = {}) => pickKeys(source, SHIPPING_KEYS);
+
+const shippingFromApi = (config = {}) => ({
+  shippingEnabled: config.enabled !== false,
+  shippingOriginPincode: config.originPincode || DEFAULT_STORE_SETTINGS.shippingOriginPincode,
+  shippingOriginLabel: config.originLabel || DEFAULT_STORE_SETTINGS.shippingOriginLabel,
+  shippingFreeMin: Math.max(0, Number(config.freeShippingMin) || 0),
+  shippingSlabs: Array.isArray(config.slabs) && config.slabs.length
+    ? config.slabs
+    : DEFAULT_STORE_SETTINGS.shippingSlabs,
 });
+
+const confirmedBase = () => {
+  const confirmed = {};
+  if (storeSettingsConfirmed && memoryCache) Object.assign(confirmed, pickGlobal(memoryCache));
+  if (shippingSettingsConfirmed && memoryCache) Object.assign(confirmed, pickShipping(memoryCache));
+  return confirmed;
+};
+
+const mergeSettings = (partial = {}) => ({
+  ...DEFAULT_STORE_SETTINGS,
+  ...confirmedBase(),
+  ...partial,
+});
+
+export const getStoreSettings = () => mergeSettings();
+
+export const isStoreSettingsConfirmed = () => storeSettingsConfirmed;
 
 export const getShippingSettings = (store = getStoreSettings()) => ({
   enabled: store.shippingEnabled !== false,
@@ -54,18 +123,87 @@ export const getShippingSettings = (store = getStoreSettings()) => ({
     : DEFAULT_STORE_SETTINGS.shippingSlabs,
 });
 
+export const applyRemoteStoreSettings = (remote = {}) => {
+  storeSettingsConfirmed = true;
+  return writeCache(mergeSettings(pickGlobal(remote)));
+};
+
+export const applyRemoteShippingSettings = (config = {}) => {
+  shippingSettingsConfirmed = true;
+  return writeCache(mergeSettings(shippingFromApi(config)));
+};
+
+const fallbackUnconfirmedStoreSettings = () => {
+  if (!storeSettingsConfirmed) {
+    const next = mergeSettings();
+    memoryCache = next;
+    window.dispatchEvent(new Event(STORE_SETTINGS_CHANGED));
+  }
+  return getStoreSettings();
+};
+
+export const loadStoreSettings = async () => {
+  if (loadPromise) return loadPromise;
+  loadPromise = fetchStoreSettingsApi()
+    .then((res) => {
+      if (!res?.data || typeof res.data !== 'object') {
+        throw new Error('Store settings were not loaded.');
+      }
+      return applyRemoteStoreSettings(res.data);
+    })
+    .catch((error) => {
+      fallbackUnconfirmedStoreSettings();
+      throw error;
+    })
+    .finally(() => {
+      loadPromise = null;
+    });
+  return loadPromise;
+};
+
+export const loadShippingSettings = async () => {
+  if (shippingLoadPromise) return shippingLoadPromise;
+  shippingLoadPromise = fetchShippingConfigApi()
+    .then((res) => {
+      if (!res?.data || typeof res.data !== 'object') {
+        throw new Error('Delivery charges were not loaded.');
+      }
+      return applyRemoteShippingSettings(res.data);
+    })
+    .catch((error) => {
+      if (!shippingSettingsConfirmed) {
+        const next = mergeSettings();
+        memoryCache = next;
+        window.dispatchEvent(new Event(STORE_SETTINGS_CHANGED));
+      }
+      throw error;
+    })
+    .finally(() => {
+      shippingLoadPromise = null;
+    });
+  return shippingLoadPromise;
+};
+
 export const saveStoreSettings = (partial) => {
-  const next = {
-    ...getStoreSettings(),
-    ...partial,
-  };
+  const next = mergeSettings(partial);
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    writeCache(next);
   } catch {
     return { ok: false, message: 'Could not save settings in this browser.' };
   }
-  window.dispatchEvent(new Event(STORE_SETTINGS_CHANGED));
   return { ok: true, settings: next };
+};
+
+export const saveStoreSettingsToApi = async (partial) => {
+  const payload = pickGlobal({
+    ...getStoreSettings(),
+    ...partial,
+  });
+  const res = await updateStoreSettingsApi(payload);
+  if (!res?.data || typeof res.data !== 'object') {
+    throw new Error('Store settings were not saved.');
+  }
+  return applyRemoteStoreSettings(res.data);
 };
 
 export const phoneTelHref = (phone) =>

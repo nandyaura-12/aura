@@ -41,6 +41,7 @@ import FestivalOfferPopup from './components/store/FestivalOfferPopup';
 import NotFound from './pages/NotFound';
 import Seo from './components/seo/Seo';
 import { isAdminLoggedIn } from './data/adminAuth';
+import { loadShippingSettings, loadStoreSettings } from './data/storeSettings';
 import 'sweetalert2/dist/sweetalert2.min.css';
 import './styles/pages/AdminLayout.css';
 import './styles/components/AdminShared.css';
@@ -202,6 +203,17 @@ function ScrollToTop() {
 }
 
 function App() {
+  useEffect(() => {
+    loadStoreSettings().catch(() => {});
+    loadShippingSettings().catch(() => {});
+    const refresh = () => {
+      loadStoreSettings().catch(() => {});
+      loadShippingSettings().catch(() => {});
+    };
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, []);
+
   return (
     <Router>
       <CartProvider>
