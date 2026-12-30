@@ -12,8 +12,10 @@ import { productPath } from '../../data/catalog';
 import {
   DEFAULT_STORE_SETTINGS,
   getStoreSettings,
+  loadStoreSettings,
   STORE_SETTINGS_CHANGED,
 } from '../../data/storeSettings';
+import { formatLiveOfferMarquee } from '../../data/offerBanner';
 import {
   TYPE_CATEGORIES,
   OCCASION_CATEGORIES,
@@ -42,8 +44,6 @@ const StoreHeader = () => {
   const collectionsRef = useRef(null);
   const searchSuggestRef = useRef(null);
   const headerRef = useRef(null);
-  const marqueeGroupRef = useRef(null);
-  const [marqueeGroupCount, setMarqueeGroupCount] = useState(2);
   const [banner, setBanner] = useState(() => {
     const settings = getStoreSettings();
     return settings.useCustomBanner
@@ -79,16 +79,24 @@ const StoreHeader = () => {
       setBannerEnabled(settings.bannerEnabled !== false);
       if (settings.useCustomBanner) {
         setBanner(settings.bannerText || DEFAULT_STORE_SETTINGS.bannerText);
-      } else {
-        setBanner(DEFAULT_STORE_SETTINGS.bannerText);
       }
     };
+    const syncBannerSettings = () => {
+      loadStoreSettings()
+        .then(applyCustomBanner)
+        .catch(() => applyCustomBanner());
+    };
     applyCustomBanner();
+    syncBannerSettings();
     window.addEventListener(STORE_SETTINGS_CHANGED, applyCustomBanner);
-    window.addEventListener('storage', applyCustomBanner);
+    window.addEventListener('storage', syncBannerSettings);
+    window.addEventListener('focus', syncBannerSettings);
+    document.addEventListener('visibilitychange', syncBannerSettings);
     return () => {
       window.removeEventListener(STORE_SETTINGS_CHANGED, applyCustomBanner);
-      window.removeEventListener('storage', applyCustomBanner);
+      window.removeEventListener('storage', syncBannerSettings);
+      window.removeEventListener('focus', syncBannerSettings);
+      document.removeEventListener('visibilitychange', syncBannerSettings);
     };
   }, []);
 
@@ -129,20 +137,6 @@ const StoreHeader = () => {
       document.documentElement.style.removeProperty('--store-header-height');
     };
   }, [menuOpen, mobileCollectionsOpen, banner, bannerEnabled]);
-
-  useEffect(() => {
-    const syncMarqueeGroups = () => {
-      const group = marqueeGroupRef.current;
-      if (!group) return;
-      const pairWidth = group.getBoundingClientRect().width;
-      if (!pairWidth) return;
-      const groupsPerHalf = Math.max(1, Math.ceil(window.innerWidth / pairWidth));
-      setMarqueeGroupCount(groupsPerHalf * 2);
-    };
-    syncMarqueeGroups();
-    window.addEventListener('resize', syncMarqueeGroups);
-    return () => window.removeEventListener('resize', syncMarqueeGroups);
-  }, [banner, marqueeGroupCount]);
 
   const closeCollections = () => setCollectionsOpen(false);
 
@@ -202,27 +196,33 @@ const StoreHeader = () => {
       fetchOffers()
         .then((res) => {
           if (cancelled || getStoreSettings().useCustomBanner) return;
-          const active = (res.data || []).find((offer) => offer.status === 'Active');
-          if (!active) return;
-          if (active.discountType === 'Percentage') {
-            setBanner(`Flat ${active.discountValue}% off on VA for Online Gold Jewellery.`);
-          } else {
-            setBanner(
-              `Flat ₹${Number(active.discountValue).toLocaleString('en-IN')} off on VA for Online Gold Jewellery.`
-            );
-          }
+          const liveBanner = formatLiveOfferMarquee(res.data || []);
+          setBanner(liveBanner || DEFAULT_STORE_SETTINGS.bannerText);
         })
         .catch(() => {});
     };
-    loadOfferBanner();
+    const syncOfferBanner = () => {
+      loadStoreSettings()
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) loadOfferBanner();
+        });
+    };
+    syncOfferBanner();
     const onSettings = () => {
       if (getStoreSettings().useCustomBanner) return;
       loadOfferBanner();
     };
     window.addEventListener(STORE_SETTINGS_CHANGED, onSettings);
+    window.addEventListener('focus', syncOfferBanner);
+    window.addEventListener('storage', syncOfferBanner);
+    document.addEventListener('visibilitychange', syncOfferBanner);
     return () => {
       cancelled = true;
       window.removeEventListener(STORE_SETTINGS_CHANGED, onSettings);
+      window.removeEventListener('focus', syncOfferBanner);
+      window.removeEventListener('storage', syncOfferBanner);
+      document.removeEventListener('visibilitychange', syncOfferBanner);
     };
   }, []);
 
@@ -439,12 +439,8 @@ const StoreHeader = () => {
       {bannerEnabled && (
         <div className="announce-bar" role="note" aria-label={banner}>
           <div className="announce-marquee" aria-hidden="true">
-            {Array.from({ length: marqueeGroupCount }, (_, group) => (
-              <div
-                className="announce-marquee__group"
-                key={group}
-                ref={group === 0 ? marqueeGroupRef : undefined}
-              >
+            {[0, 1].map((group) => (
+              <div className="announce-marquee__group" key={group}>
                 {[0, 1].map((copy) => (
                   <span className="announce-marquee__item" key={copy}>
                     {banner}

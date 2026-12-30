@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, Megaphone, PartyPopper, Phone, Plus, Trash2, Truck } from 'lucide-react';
 import { toast } from '../lib/toast';
@@ -48,7 +48,7 @@ const SETTINGS_SECTIONS = {
   },
   banner: {
     title: 'Store banner',
-    subtitle: 'Edit the top announcement bar on the storefront header.',
+    subtitle: 'The storefront marquee shows the live offer title and discount unless you save custom banner text.',
   },
   contact: {
     title: 'Contact details',
@@ -119,6 +119,7 @@ const Settings = () => {
   const [shipping, setShipping] = useState(() => shippingToForm());
   const [shippingSaving, setShippingSaving] = useState(false);
   const [storeSaving, setStoreSaving] = useState(false);
+  const storeDirtyRef = useRef(false);
 
   useEffect(() => {
     if (!hash || !SETTINGS_SECTIONS[section]) {
@@ -127,13 +128,18 @@ const Settings = () => {
   }, [hash, section, navigate]);
 
   useEffect(() => {
-    const refresh = () => setStore(getStoreSettings());
+    const refresh = () => {
+      if (storeDirtyRef.current) return;
+      setStore(getStoreSettings());
+    };
     window.addEventListener(STORE_SETTINGS_CHANGED, refresh);
     window.addEventListener('storage', refresh);
     loadStoreSettings()
-      .then(setStore)
+      .then((settings) => {
+        if (!storeDirtyRef.current) setStore(settings);
+      })
       .catch(() => {
-        setStore(getStoreSettings());
+        if (!storeDirtyRef.current) setStore(getStoreSettings());
         toast.error('Could not load store settings from the server.');
       });
     return () => {
@@ -155,6 +161,7 @@ const Settings = () => {
 
   const updateStore = (field) => (e) => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    storeDirtyRef.current = true;
     setStore((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -308,6 +315,7 @@ const Settings = () => {
     setStoreSaving(true);
     try {
       const saved = await saveStoreSettingsToApi(payload);
+      storeDirtyRef.current = false;
       setStore(saved);
       toast.success('Settings saved. The storefront will use them right away.');
       return true;
@@ -426,7 +434,7 @@ const Settings = () => {
             </span>
             <div>
               <h2>Store banner</h2>
-              <p>Top announcement bar on the storefront header.</p>
+              <p>By default this marquee shows only the live offer title and discount. Save custom text only if you want to replace that line.</p>
             </div>
           </div>
 
@@ -434,7 +442,7 @@ const Settings = () => {
             onSubmit={(e) => {
               e.preventDefault();
               // Save always applies this text on the storefront
-              persistStore({ useCustomBanner: true });
+              persistStore({ useCustomBanner: Boolean(store.useCustomBanner) });
             }}
           >
             <label className="settings-check">
@@ -457,6 +465,7 @@ const Settings = () => {
               label="Banner text"
               value={store.bannerText}
               onChange={(e) => {
+                storeDirtyRef.current = true;
                 setStore((prev) => ({
                   ...prev,
                   bannerText: e.target.value,

@@ -391,9 +391,17 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
+  max-width: min(46vw, 560px);
+  min-width: 0;
   font-size: 0.85rem;
   color: var(--olive);
   font-weight: 700;
+}
+
+.gold-rate span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .admin-badge__name {

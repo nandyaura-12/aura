@@ -378,7 +378,7 @@
   white-space: nowrap;
 }
 
-/* Each sequence shows the offer twice; extra identical pairs fill wide screens and keep the loop seamless. */
+/* Visible sequence shows the offer twice; a matching pair keeps the loop seamless. */
 .announce-marquee {
   display: flex;
   width: max-content;
@@ -393,6 +393,8 @@
 .announce-marquee__group {
   display: flex;
   flex-shrink: 0;
+  justify-content: space-around;
+  min-width: 100vw;
   width: max-content;
 }
 

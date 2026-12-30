@@ -2,9 +2,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Bell, Sparkles, LogOut, ChevronDown, Menu, X, CheckCheck } from 'lucide-react';
 import { logoutAdmin } from '../data/adminAuth';
+import { formatLiveOfferMarquee } from '../data/offerBanner';
+import { getStoreSettings, loadStoreSettings, STORE_SETTINGS_CHANGED } from '../data/storeSettings';
 import {
   ADMIN_NOTIFICATIONS_CHANGED_EVENT,
   fetchAdminNotificationsApi,
+  fetchOffers,
   markAdminNotificationReadApi,
   markAllAdminNotificationsReadApi,
   notifyAdminNotificationsChanged,
@@ -30,8 +33,23 @@ const Navbar = ({ searchTerm, setSearchTerm, onSearchSubmit, onToggleSidebar, si
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loadingNotifs, setLoadingNotifs] = useState(false);
+  const [liveOfferBanner, setLiveOfferBanner] = useState('');
   const profileRef = useRef(null);
   const notifRef = useRef(null);
+
+  const loadLiveOfferBanner = useCallback(async () => {
+    try {
+      const settings = await loadStoreSettings().catch(() => getStoreSettings());
+      if (settings.useCustomBanner) {
+        setLiveOfferBanner(settings.bannerText || '');
+        return;
+      }
+      const res = await fetchOffers();
+      setLiveOfferBanner(formatLiveOfferMarquee(res.data || []));
+    } catch {
+      /* keep the last live-offer line if offers are temporarily unreachable */
+    }
+  }, []);
 
   const loadNotifications = useCallback(async ({ silent = true } = {}) => {
     try {
@@ -48,17 +66,27 @@ const Navbar = ({ searchTerm, setSearchTerm, onSearchSubmit, onToggleSidebar, si
 
   useEffect(() => {
     loadNotifications({ silent: true });
+    loadLiveOfferBanner();
     const onChanged = () => loadNotifications({ silent: true });
-    const onFocus = () => loadNotifications({ silent: true });
+    const onFocus = () => {
+      loadNotifications({ silent: true });
+      loadLiveOfferBanner();
+    };
     window.addEventListener(ADMIN_NOTIFICATIONS_CHANGED_EVENT, onChanged);
     window.addEventListener('focus', onFocus);
+    window.addEventListener(STORE_SETTINGS_CHANGED, loadLiveOfferBanner);
+    window.addEventListener('storage', loadLiveOfferBanner);
     const timer = window.setInterval(() => loadNotifications({ silent: true }), 60000);
+    const offerTimer = window.setInterval(() => loadLiveOfferBanner(), 60000);
     return () => {
       window.removeEventListener(ADMIN_NOTIFICATIONS_CHANGED_EVENT, onChanged);
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener(STORE_SETTINGS_CHANGED, loadLiveOfferBanner);
+      window.removeEventListener('storage', loadLiveOfferBanner);
       window.clearInterval(timer);
+      window.clearInterval(offerTimer);
     };
-  }, [loadNotifications]);
+  }, [loadNotifications, loadLiveOfferBanner]);
 
   const handleLogout = () => {
     setProfileOpen(false);
@@ -159,8 +187,9 @@ const Navbar = ({ searchTerm, setSearchTerm, onSearchSubmit, onToggleSidebar, si
       </div>
 
       <div className="navbar-actions">
-        <div className="gold-rate">
-          <Sparkles size={16} /> Antique Temple Collection — New Festive Pieces Live
+        <div className="gold-rate" title={liveOfferBanner || undefined}>
+          <Sparkles size={16} />
+          <span>{liveOfferBanner || 'No live offer right now'}</span>
         </div>
 
         <div className="notif-menu" ref={notifRef}>
