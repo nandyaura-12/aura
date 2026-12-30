@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
-import { processRestockNotifications } from '../utils/restockNotify.js';
+import { maybeHandleStockChange } from '../utils/restockNotify.js';
 import { validateStockQuantity } from '../utils/stockInventory.js';
 
 // Words that describe "browse the shop" rather than a specific piece. They are ignored
@@ -245,11 +245,7 @@ export const updateProduct = async (req, res) => {
 
     const updatedProduct = await product.save();
     const stockAfter = Number(updatedProduct.stock) || 0;
-    if (stockBefore <= 0 && stockAfter > 0) {
-      processRestockNotifications(updatedProduct).catch((err) =>
-        console.warn('[product] restock notify:', err.message)
-      );
-    }
+    maybeHandleStockChange(updatedProduct, stockBefore, stockAfter, 'product_update');
     res.json(updatedProduct);
   } catch (error) {
     res.status(400).json({ message: error.message });

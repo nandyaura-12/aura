@@ -413,7 +413,7 @@ const StoreHeader = () => {
         <div className="announce-marquee" aria-hidden="true">
           {[0, 1].map((group) => (
             <div className="announce-marquee__group" key={group}>
-              {[0, 1, 2, 3].map((copy) => (
+              {[0, 1].map((copy) => (
                 <span className="announce-marquee__item" key={copy}>
                   {banner}
                 </span>

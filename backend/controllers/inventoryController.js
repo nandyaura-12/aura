@@ -3,7 +3,7 @@ import Order from '../models/Order.js';
 import StockMovement from '../models/StockMovement.js';
 import InventorySettings from '../models/InventorySettings.js';
 import { validateStockQuantity } from '../utils/stockInventory.js';
-import { processRestockNotifications } from '../utils/restockNotify.js';
+import { maybeHandleStockChange } from '../utils/restockNotify.js';
 
 const getSettings = async () => {
   let settings = await InventorySettings.findOne({ key: 'default' });
@@ -145,11 +145,7 @@ export const adjustInventory = async (req, res) => {
       createdBy: req.admin?.email || 'admin',
     });
 
-    if (before <= 0 && after > 0) {
-      await processRestockNotifications(product).catch((err) =>
-        console.warn('[inventory] restock notify:', err.message)
-      );
-    }
+    maybeHandleStockChange(product, before, after, 'inventory_adjust');
 
     res.json({
       product: {

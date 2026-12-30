@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import Order from '../models/Order.js';
+import { maybeHandleStockChange } from './restockNotify.js';
 
 /**
  * Atomic stock reserve / release for checkout.
@@ -174,18 +175,29 @@ const tryReserveOne = async (mongoId, quantity) => {
     { $inc: { stock: -qty } },
     { new: true }
   );
-  if (updated) await syncStatusAfterStockChange(updated);
+  if (updated) {
+    await syncStatusAfterStockChange(updated);
+    const after = Number(updated.stock) || 0;
+    if (after <= 0) {
+      maybeHandleStockChange(updated, after + qty, after, 'stock_reserve');
+    }
+  }
   return updated;
 };
 
 const tryReleaseOne = async (mongoId, quantity) => {
   const qty = validateStockQuantity(quantity);
+  const beforeDoc = await Product.findById(mongoId).select('stock');
+  const stockBefore = Number(beforeDoc?.stock) || 0;
   const updated = await Product.findOneAndUpdate(
     { _id: mongoId },
     { $inc: { stock: qty } },
     { new: true }
   );
   if (updated) await syncStatusAfterStockChange(updated);
+  if (updated) {
+    maybeHandleStockChange(updated, stockBefore, Number(updated.stock) || 0, 'stock_release');
+  }
   return updated;
 };
 

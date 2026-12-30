@@ -21,8 +21,9 @@ const STORAGE_KEY = 'aura-checkout-v6';
 const PENDING_CASHFREE_KEY = 'aura-cashfree-pending';
 const CartContext = createContext(null);
 
-// Saved delivery details live per account (never demo/sample data).
+// Saved delivery details and cart items live per account (never demo/sample data).
 const PROFILE_PREFIX = 'aura-checkout-profile-v1:';
+const CART_ITEMS_PREFIX = 'aura-cart-items-v1:';
 
 const defaultCard = {
   number: '',
@@ -79,11 +80,41 @@ const profileFields = (owner, user) => {
   };
 };
 
-/** Swap in the right account's saved details whenever the signed-in user changes. */
+const readCartItems = (owner) => {
+  if (!owner) return [];
+  try {
+    const parsed = JSON.parse(localStorage.getItem(`${CART_ITEMS_PREFIX}${owner}`) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Swap in the right account's saved details & cart whenever the signed-in user changes. */
 const applyOwner = (base, user) => {
   const owner = ownerOf(user);
-  if ((base.profileOwner || '') === owner) return base;
-  return { ...base, ...profileFields(owner, user), order: null };
+  if ((base.profileOwner || '') === owner) {
+    if (!owner && base.items?.length) {
+      return {
+        ...base,
+        items: [],
+        promoCode: '',
+        discountRate: 0,
+        discountFixed: 0,
+        order: null,
+      };
+    }
+    return base;
+  }
+  return {
+    ...base,
+    ...profileFields(owner, user),
+    items: owner ? readCartItems(owner) : [],
+    promoCode: '',
+    discountRate: 0,
+    discountFixed: 0,
+    order: null,
+  };
 };
 
 const loadState = () => {
@@ -145,7 +176,7 @@ export const CartProvider = ({ children }) => {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }, [state]);
 
-  // Save the signed-in user's addresses / contact against their own account.
+  // Save the signed-in user's addresses / contact / cart items against their own account.
   useEffect(() => {
     if (!state.profileOwner) return;
     try {
@@ -157,10 +188,14 @@ export const CartProvider = ({ children }) => {
           contact: state.contact,
         })
       );
+      localStorage.setItem(
+        `${CART_ITEMS_PREFIX}${state.profileOwner}`,
+        JSON.stringify(state.items)
+      );
     } catch {
       /* storage unavailable */
     }
-  }, [state.profileOwner, state.addresses, state.selectedAddressId, state.contact]);
+  }, [state.profileOwner, state.addresses, state.selectedAddressId, state.contact, state.items]);
 
   // Login / logout / switching accounts: never carry another user's details over.
   useEffect(() => {

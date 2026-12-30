@@ -16,7 +16,8 @@
     "test:reports": "node scripts/testReports.memory.js",
     "test:security": "node scripts/testSecurityFixes.memory.js",
     "test:prod-startup": "node scripts/testProductionStartup.memory.js",
-    "test:delivery-notify": "node scripts/testAdminDeliveryNotification.memory.js"
+    "test:delivery-notify": "node scripts/testAdminDeliveryNotification.memory.js",
+    "test:restock": "node scripts/testRestockNotifications.memory.js"
   },
   "dependencies": {
     "cashfree-pg": "^6.0.6",

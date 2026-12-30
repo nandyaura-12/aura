@@ -1,18 +1,55 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { toast } from '../lib/toast';
 import { useCart } from './CartContext';
+import { getCustomerToken, getStoredUser, USER_CHANGED_EVENT } from '../data/userAuth';
+import {
+  restockWishlistCancelApi,
+  restockWishlistSubscribeApi,
+  restockWishlistSyncApi,
+} from '../services/api';
 
-const STORAGE_KEY = 'aura-wishlist-v1';
+const STORAGE_PREFIX = 'aura-wishlist-v1:';
 const WishlistContext = createContext(null);
 
-const loadWishlist = () => {
+const ownerOf = (user) => String(user?.email || '').trim().toLowerCase();
+
+const loadWishlist = (owner) => {
+  if (!owner) return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(`${STORAGE_PREFIX}${owner}`);
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
+};
+
+const productKeyOf = (item) =>
+  String(item?.slug || item?.id || item?._id || '').trim();
+
+const notifyRestockSubscribe = (item) => {
+  if (!getCustomerToken()) return;
+  const productId = productKeyOf(item);
+  if (!productId) return;
+  restockWishlistSubscribeApi(productId).catch(() => {});
+};
+
+const notifyRestockCancel = (itemOrId) => {
+  if (!getCustomerToken()) return;
+  const productId =
+    typeof itemOrId === 'string' ? itemOrId : productKeyOf(itemOrId);
+  if (!productId) return;
+  restockWishlistCancelApi(productId).catch(() => {});
+};
+
+const notifyRestockSync = (wishlistItems) => {
+  if (!getCustomerToken()) return;
+  const items = (wishlistItems || []).map((item) => ({
+    id: item.id,
+    slug: item.slug,
+    productId: productKeyOf(item),
+  }));
+  restockWishlistSyncApi(items).catch(() => {});
 };
 
 // Accepts product shapes from Home cards, Collections catalogue and the API.
@@ -38,12 +75,41 @@ export const normalizeWishlistItem = (product) => {
 };
 
 export const WishlistProvider = ({ children }) => {
-  const [items, setItems] = useState(loadWishlist);
+  const [owner, setOwner] = useState(() => ownerOf(getStoredUser()));
+  const [items, setItems] = useState(() => loadWishlist(ownerOf(getStoredUser())));
   const { items: cartItems } = useCart();
 
+  // Clear wishlist on logout and load the right user's wishlist on login/account switch.
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }, [items]);
+    const sync = () => {
+      const nextOwner = ownerOf(getStoredUser());
+      setOwner((prevOwner) => {
+        if (prevOwner === nextOwner) return prevOwner;
+        setItems(loadWishlist(nextOwner));
+        return nextOwner;
+      });
+    };
+    window.addEventListener(USER_CHANGED_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(USER_CHANGED_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!owner) return;
+    try {
+      localStorage.setItem(`${STORAGE_PREFIX}${owner}`, JSON.stringify(items));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [owner, items]);
+
+  useEffect(() => {
+    if (!owner) return;
+    notifyRestockSync(items);
+  }, [owner]);
 
   // Remove any wishlisted product once it is added to the cart.
   useEffect(() => {
@@ -57,6 +123,11 @@ export const WishlistProvider = ({ children }) => {
       const next = prev.filter(
         (w) => !cartKeys.has(String(w.id)) && (!w.slug || !cartKeys.has(String(w.slug)))
       );
+      if (next.length !== prev.length) {
+        prev
+          .filter((w) => !next.some((n) => n.id === w.id))
+          .forEach((removed) => notifyRestockCancel(removed));
+      }
       return next.length === prev.length ? prev : next;
     });
   }, [cartItems]);
@@ -68,16 +139,20 @@ export const WishlistProvider = ({ children }) => {
     if (!entry.id) return false;
     if (items.some((item) => item.id === entry.id)) {
       setItems((prev) => prev.filter((item) => item.id !== entry.id));
+      notifyRestockCancel(entry);
       toast.success('Removed from your wishlist');
       return false;
     }
     setItems((prev) => [...prev, entry]);
+    notifyRestockSubscribe(entry);
     toast.success('Added to your wishlist ❤');
     return true;
   };
 
   const removeFromWishlist = (id) => {
+    const existing = items.find((item) => item.id === id);
     setItems((prev) => prev.filter((item) => item.id !== id));
+    notifyRestockCancel(existing || id);
   };
 
   const value = useMemo(

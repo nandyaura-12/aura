@@ -221,7 +221,14 @@ export const reconcileAdminPaymentApi = (orderId) =>
 // Restock notifications
 export const restockSubscribeApi = (email, productId) =>
   api.post(`/restock/subscribe`, { email, productId });
+export const restockWishlistSubscribeApi = (productId) =>
+  api.post(`/restock/wishlist`, { productId });
+export const restockWishlistCancelApi = (productId) =>
+  api.post(`/restock/wishlist/cancel`, { productId });
+export const restockWishlistSyncApi = (items) =>
+  api.post(`/restock/wishlist/sync`, { items });
 export const fetchRestockSubscriptionsApi = () => api.get(`/restock/subscriptions`);
+export const fetchRestockEventsApi = () => api.get(`/restock/events`);
 
 // Admin delivery notifications
 export const ADMIN_NOTIFICATIONS_CHANGED_EVENT = 'aura-admin-notifications-changed';

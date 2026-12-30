@@ -167,4 +167,7 @@ app.listen(PORT, () => {
   import('./jobs/expirePendingReservations.js')
     .then(({ startReservationExpiryScheduler }) => startReservationExpiryScheduler())
     .catch((err) => console.warn('[stock-expiry] scheduler not started:', err.message));
+  import('./utils/restockNotify.js')
+    .then(({ retryPendingRestockEvents }) => retryPendingRestockEvents())
+    .catch((err) => console.warn('[restock-notify] pending retry skipped:', err.message));
 });
