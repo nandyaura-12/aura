@@ -1,0 +1,87 @@
+# Temporary: find which Hostinger FTP folder actually serves nandysaura.com.
+# Does not upload or delete site files.
+name: FTP diagnose
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ftp-diagnose.yml'
+
+jobs:
+  list:
+    name: List Hostinger FTP folders
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Find live frontend folder
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+        run: |
+          npm install --no-fund --no-audit basic-ftp@5.0.5
+          node <<'NODE'
+          const { Client } = require('basic-ftp');
+
+          const LIVE_JS = 'index-D7fb267X.js';
+          const WRONG_JS = 'index-BwKfMVNj.js';
+          const MAX_DEPTH = 4;
+
+          const client = new Client(30000);
+          client.ftp.verbose = false;
+
+          const markers = [];
+
+          async function walk(dir, depth) {
+            let list;
+            try {
+              list = await client.list(dir);
+            } catch (error) {
+              console.log(`LIST_FAIL ${dir} ${error.message}`);
+              return;
+            }
+            const names = list.map((item) => item.name);
+            console.log(`DIR ${dir || '/'} :: ${names.join(', ')}`);
+            if (names.includes(LIVE_JS) || names.includes(WRONG_JS) || names.includes('index.html') || names.includes('.ftp-deploy-sync-state.json')) {
+              markers.push({
+                dir: dir || '/',
+                liveJs: names.includes(LIVE_JS),
+                wrongJs: names.includes(WRONG_JS),
+                indexHtml: names.includes('index.html'),
+                syncState: names.includes('.ftp-deploy-sync-state.json'),
+              });
+            }
+            if (depth >= MAX_DEPTH) return;
+            for (const item of list) {
+              if (!item.isDirectory) continue;
+              if (item.name === '.' || item.name === '..') continue;
+              const next = `${dir}/${item.name}`.replace(/\/+/g, '/');
+              await walk(next, depth + 1);
+            }
+          }
+
+          (async () => {
+            await client.access({
+              host: process.env.FTP_SERVER,
+              user: process.env.FTP_USERNAME,
+              password: process.env.FTP_PASSWORD,
+              secure: false,
+            });
+            const pwd = await client.pwd();
+            console.log(`PWD ${pwd}`);
+            console.log(`CONFIGURED_SERVER_DIR ${process.env.FTP_SERVER_DIR || ''}`);
+            await walk('', 0);
+            await walk('/', 0);
+            console.log('MARKERS ' + JSON.stringify(markers));
+            client.close();
+          })().catch((error) => {
+            console.error(error.message);
+            process.exit(1);
+          });
+          NODE
