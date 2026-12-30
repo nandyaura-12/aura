@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { toast } from '../lib/toast';
 import { useCart } from './CartContext';
-import { getCustomerToken, getStoredUser, USER_CHANGED_EVENT } from '../data/userAuth';
+import { getCustomerToken, USER_CHANGED_EVENT } from '../data/userAuth';
+import { getSignedInStoreUser, isStoreLoggedIn } from '../lib/requireStoreLogin';
 import {
   restockWishlistCancelApi,
   restockWishlistSubscribeApi,
@@ -12,6 +13,7 @@ const STORAGE_PREFIX = 'aura-wishlist-v1:';
 const WishlistContext = createContext(null);
 
 const ownerOf = (user) => String(user?.email || '').trim().toLowerCase();
+const signedInOwner = () => ownerOf(getSignedInStoreUser());
 
 const loadWishlist = (owner) => {
   if (!owner) return [];
@@ -75,14 +77,14 @@ export const normalizeWishlistItem = (product) => {
 };
 
 export const WishlistProvider = ({ children }) => {
-  const [owner, setOwner] = useState(() => ownerOf(getStoredUser()));
-  const [items, setItems] = useState(() => loadWishlist(ownerOf(getStoredUser())));
+  const [owner, setOwner] = useState(() => signedInOwner());
+  const [items, setItems] = useState(() => loadWishlist(signedInOwner()));
   const { items: cartItems } = useCart();
 
   // Clear wishlist on logout and load the right user's wishlist on login/account switch.
   useEffect(() => {
     const sync = () => {
-      const nextOwner = ownerOf(getStoredUser());
+      const nextOwner = signedInOwner();
       setOwner((prevOwner) => {
         if (prevOwner === nextOwner) return prevOwner;
         setItems(loadWishlist(nextOwner));
@@ -132,9 +134,10 @@ export const WishlistProvider = ({ children }) => {
     });
   }, [cartItems]);
 
-  const isWishlisted = (id) => items.some((item) => item.id === id);
+  const isWishlisted = (id) => Boolean(owner) && items.some((item) => item.id === id);
 
   const toggleWishlist = (product) => {
+    if (!isStoreLoggedIn() || !owner) return false;
     const entry = normalizeWishlistItem(product);
     if (!entry.id) return false;
     if (items.some((item) => item.id === entry.id)) {
@@ -150,6 +153,7 @@ export const WishlistProvider = ({ children }) => {
   };
 
   const removeFromWishlist = (id) => {
+    if (!isStoreLoggedIn() || !owner) return;
     const existing = items.find((item) => item.id === id);
     setItems((prev) => prev.filter((item) => item.id !== id));
     notifyRestockCancel(existing || id);

@@ -14,6 +14,7 @@ import {
 import { getShippingSettings, STORE_SETTINGS_CHANGED } from '../data/storeSettings';
 import { quoteLocalShipping } from '../lib/shippingQuote';
 import { getStoredUser, USER_CHANGED_EVENT } from '../data/userAuth';
+import { getSignedInStoreUser, isStoreLoggedIn } from '../lib/requireStoreLogin';
 
 // v6: new visitors start with an empty cart (older versions pre-filled demo items, and a
 // v5 save written during development could still hold them).
@@ -125,7 +126,7 @@ const loadState = () => {
   } catch {
     base = defaultState;
   }
-  return applyOwner(base, getStoredUser());
+  return applyOwner(base, getSignedInStoreUser());
 };
 
 const buildTotals = (items, discountRate, discountFixed = 0, shippingAmount = 0) => {
@@ -199,7 +200,7 @@ export const CartProvider = ({ children }) => {
 
   // Login / logout / switching accounts: never carry another user's details over.
   useEffect(() => {
-    const sync = () => setState((prev) => applyOwner(prev, getStoredUser()));
+    const sync = () => setState((prev) => applyOwner(prev, getSignedInStoreUser()));
     window.addEventListener(USER_CHANGED_EVENT, sync);
     window.addEventListener('storage', sync);
     return () => {
@@ -327,6 +328,7 @@ export const CartProvider = ({ children }) => {
   };
 
   const addItem = (product) => {
+    if (!isStoreLoggedIn()) return;
     setState((prev) => {
       const qty = product.qty || 1;
       const existing = prev.items.find((item) => item.id === product.id);

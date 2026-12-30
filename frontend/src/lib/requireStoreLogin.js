@@ -21,6 +21,9 @@ export const getStoreUser = () => getStoredUser();
 /** True only when profile and customer Bearer token are both present. */
 export const isStoreLoggedIn = () => Boolean(getStoredUser() && getCustomerToken());
 
+/** Signed-in customer profile, or null for guests / incomplete sessions. */
+export const getSignedInStoreUser = () => (isStoreLoggedIn() ? getStoredUser() : null);
+
 /**
  * Amazon-style sign-in prompt. Returns whether the user is already logged in,
  * or chose to go to the login page.

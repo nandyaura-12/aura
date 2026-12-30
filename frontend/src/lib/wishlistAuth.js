@@ -5,23 +5,15 @@ import {
 } from './requireStoreLogin';
 
 /**
- * Require sign-in before adding to wishlist (remove still works while logged in).
+ * Require sign-in before adding or removing wishlist items.
  * @returns {Promise<boolean>} true if toggle was applied
  */
 export const toggleWishlistSecure = async ({
   product,
-  productId,
-  isWishlisted,
   toggleWishlist,
   navigate,
   returnTo = '/',
 }) => {
-  const id = productId || product?.id || product?.slug || product?.name;
-  if (id && isWishlisted(id)) {
-    toggleWishlist(product);
-    return true;
-  }
-
   if (!isStoreLoggedIn()) {
     const auth = await promptStoreLogin({
       title: 'Sign in to save wishlist',

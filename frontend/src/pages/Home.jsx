@@ -313,7 +313,7 @@ const Home = () => {
           <div className="section-head row">
             <div>
               <span className="pill">Featured Antique Pieces</span>
-              <h2 className="section-title">Cast, Carved &amp; Hand-Finished.</h2>
+              <h2 className="section-title">Cast, Carved &amp; Hand-Finished</h2>
             </div>
             <Link to="/collections" className="text-link underline">
               VIEW COLLECTION

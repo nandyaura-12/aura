@@ -6,7 +6,7 @@
 #   FTP_SERVER       e.g. ftp.nandysaura.com or Hostinger FTP hostname
 #   FTP_USERNAME     Hostinger FTP user
 #   FTP_PASSWORD     Hostinger FTP password
-#   FTP_SERVER_DIR   usually public_html/  (or ./ if FTP already opens in site root)
+#   FTP upload dir   ./  (this Hostinger account already opens in /public_html)
 #   VPS_HOST         189.72.188.50
 #   VPS_USERNAME     root (or your VPS user)
 #   VPS_SSH_KEY      private SSH key (full PEM contents)
@@ -49,7 +49,9 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: ./frontend/dist/
-          server-dir: ${{ secrets.FTP_SERVER_DIR }}
+          # Hostinger FTP already opens in /public_html, which is the live site root.
+          # Uploading into another public_html folder puts files in /public_html/public_html.
+          server-dir: ./
           dangerous-clean-slate: false
           protocol: ftp
           port: 21

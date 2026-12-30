@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { Search, Heart, User, ShoppingBag, Menu, X, ChevronDown } from 'lucide-react';
 import { brandLogo } from '../../data/images';
-import { getStoredUser, USER_CHANGED_EVENT } from '../../data/userAuth';
+import { USER_CHANGED_EVENT } from '../../data/userAuth';
+import { getSignedInStoreUser, isStoreLoggedIn } from '../../lib/requireStoreLogin';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { fetchOffers, fetchCategories, fetchProducts, CATEGORIES_CHANGED_EVENT } from '../../services/api';
@@ -41,18 +42,26 @@ const StoreHeader = () => {
   const collectionsRef = useRef(null);
   const searchSuggestRef = useRef(null);
   const headerRef = useRef(null);
+  const marqueeGroupRef = useRef(null);
+  const [marqueeGroupCount, setMarqueeGroupCount] = useState(2);
   const [banner, setBanner] = useState(() => {
     const settings = getStoreSettings();
     return settings.useCustomBanner
       ? settings.bannerText
       : DEFAULT_STORE_SETTINGS.bannerText;
   });
-  const [user, setUser] = useState(() => getStoredUser());
+  const [user, setUser] = useState(() => getSignedInStoreUser());
+  const [signedIn, setSignedIn] = useState(() => isStoreLoggedIn());
   const { itemCount } = useCart();
   const { wishlistCount } = useWishlist();
+  const visibleWishlistCount = signedIn ? wishlistCount : 0;
+  const visibleCartCount = signedIn ? itemCount : 0;
 
   useEffect(() => {
-    const refresh = () => setUser(getStoredUser());
+    const refresh = () => {
+      setSignedIn(isStoreLoggedIn());
+      setUser(getSignedInStoreUser());
+    };
     window.addEventListener(USER_CHANGED_EVENT, refresh);
     window.addEventListener('storage', refresh);
     return () => {
@@ -116,6 +125,20 @@ const StoreHeader = () => {
       document.documentElement.style.removeProperty('--store-header-height');
     };
   }, [menuOpen, mobileCollectionsOpen, banner]);
+
+  useEffect(() => {
+    const syncMarqueeGroups = () => {
+      const group = marqueeGroupRef.current;
+      if (!group) return;
+      const pairWidth = group.getBoundingClientRect().width;
+      if (!pairWidth) return;
+      const groupsPerHalf = Math.max(1, Math.ceil(window.innerWidth / pairWidth));
+      setMarqueeGroupCount(groupsPerHalf * 2);
+    };
+    syncMarqueeGroups();
+    window.addEventListener('resize', syncMarqueeGroups);
+    return () => window.removeEventListener('resize', syncMarqueeGroups);
+  }, [banner, marqueeGroupCount]);
 
   const closeCollections = () => setCollectionsOpen(false);
 
@@ -286,28 +309,28 @@ const StoreHeader = () => {
           <div className="brand-actions">
             <Link
               to="/wishlist"
-              className={`wishlist-link${wishlistCount > 0 ? ' active' : ''}`}
+              className={`wishlist-link${visibleWishlistCount > 0 ? ' active' : ''}`}
               aria-label={
-                wishlistCount
-                  ? `Wishlist, ${wishlistCount} ${wishlistCount === 1 ? 'item' : 'items'}`
+                visibleWishlistCount
+                  ? `Wishlist, ${visibleWishlistCount} ${visibleWishlistCount === 1 ? 'item' : 'items'}`
                   : 'Wishlist'
               }
               title="My Wishlist"
             >
               <Heart size={20} strokeWidth={1.5} />
-              {wishlistCount > 0 && <span className="wishlist-count">{wishlistCount}</span>}
+              {visibleWishlistCount > 0 && <span className="wishlist-count">{visibleWishlistCount}</span>}
             </Link>
             <Link
               to="/cart"
               className="cart-link"
               aria-label={
-                itemCount
-                  ? `Cart, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`
+                visibleCartCount
+                  ? `Cart, ${visibleCartCount} ${visibleCartCount === 1 ? 'item' : 'items'}`
                   : 'Cart'
               }
             >
               <ShoppingBag size={20} strokeWidth={1.5} />
-              {itemCount > 0 && <span className="cart-count">{itemCount}</span>}
+              {visibleCartCount > 0 && <span className="cart-count">{visibleCartCount}</span>}
             </Link>
             {user && (
               <Link
@@ -411,8 +434,12 @@ const StoreHeader = () => {
       {/* 3. Offer bar below Collection navbar */}
       <div className="announce-bar" role="note" aria-label={banner}>
         <div className="announce-marquee" aria-hidden="true">
-          {[0, 1].map((group) => (
-            <div className="announce-marquee__group" key={group}>
+          {Array.from({ length: marqueeGroupCount }, (_, group) => (
+            <div
+              className="announce-marquee__group"
+              key={group}
+              ref={group === 0 ? marqueeGroupRef : undefined}
+            >
               {[0, 1].map((copy) => (
                 <span className="announce-marquee__item" key={copy}>
                   {banner}
@@ -532,7 +559,7 @@ const StoreHeader = () => {
               setMobileCollectionsOpen(false);
             }}
           >
-            WISHLIST{wishlistCount ? ` (${wishlistCount})` : ''}
+            WISHLIST{visibleWishlistCount ? ` (${visibleWishlistCount})` : ''}
           </Link>
           <Link
             to={user ? '/account/orders' : '/login'}
