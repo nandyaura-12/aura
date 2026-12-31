@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import { maybeHandleStockChange } from '../utils/restockNotify.js';
 import { validateStockQuantity } from '../utils/stockInventory.js';
+import { categoryFilterNames, syncRenamedProductCategories } from '../utils/categoryAliases.js';
 
 // Words that describe "browse the shop" rather than a specific piece. They are ignored
 // when other keywords are present, so "Ring collection" behaves like "Ring".
@@ -117,8 +118,16 @@ export const getProducts = async (req, res) => {
     const { search, category } = req.query;
     const query = {};
 
+    if (mongoose.connection.readyState === 1) {
+      try {
+        await syncRenamedProductCategories();
+      } catch {
+        // Keep listing products even if the rename sync cannot write.
+      }
+    }
+
     if (category && category !== 'All') {
-      query.category = category;
+      query.category = { $in: categoryFilterNames(category) };
     }
 
     const products = await Product.find(query).sort({ createdAt: -1 });

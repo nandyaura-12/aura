@@ -18,6 +18,7 @@ import { Plus, Edit2, Trash2, Search, Upload, ChevronDown, Eye } from 'lucide-re
 import {
   DEFAULT_MENU_NAMES,
   resolveCategoryMenuName,
+  productBelongsToCategory,
 } from '../data/shopCategories';
 import { formatInr } from '../data/catalog';
 import '../styles/pages/Products.css';
@@ -231,7 +232,9 @@ const Products = () => {
       setFormData({
         name: product.name,
         description: product.description,
-        category: product.category,
+        category:
+          categories.find((item) => productBelongsToCategory(product.category, item))?.name ||
+          product.category,
         price: product.price,
         discountPrice: product.discountPrice || '',
         stock: product.stock,

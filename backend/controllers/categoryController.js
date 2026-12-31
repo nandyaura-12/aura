@@ -1,4 +1,6 @@
 import Category from '../models/Category.js';
+import Product from '../models/Product.js';
+import { categoryFilterNames } from '../utils/categoryAliases.js';
 
 const DEFAULT_MENU = 'Shop by Category';
 
@@ -111,6 +113,7 @@ export const updateCategory = async (req, res) => {
     const category = await Category.findById(req.params.id);
     if (!category) return res.status(404).json({ message: 'Category not found' });
 
+    const previousName = category.name;
     const nextName =
       req.body.name !== undefined ? String(req.body.name || '').trim() : category.name;
 
@@ -151,6 +154,13 @@ export const updateCategory = async (req, res) => {
     }
 
     const updatedCategory = await category.save();
+    if (previousName && nextName && previousName !== nextName) {
+      const oldNames = [...new Set([previousName, ...categoryFilterNames(previousName)])];
+      await Product.updateMany(
+        { category: { $in: oldNames } },
+        { $set: { category: nextName } }
+      );
+    }
     res.json(updatedCategory);
   } catch (error) {
     if (isDuplicateKeyError(error)) {
