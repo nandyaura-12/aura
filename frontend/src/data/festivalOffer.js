@@ -8,12 +8,12 @@ import { jewellery } from './images';
  * (title, discount, code, image, date ellame andha offer dhu)
  *
  * Inga irukuradhu:
- *  - showOnPaths : popup + Festival Offer button enga theriyanum
+ *  - hideOnPaths : popup + Festival Offer button enga hide aaganum
  *  - fallbackOffer : backend/offers illana theriyura default offer
  */
 export const festivalOfferConfig = {
   enabled: true,
-  showOnPaths: ['/', '/collections', '/about', '/contact'],
+  hideOnPaths: ['/returns-policy'],
   delayMs: 1200,
   showAgain: 'session', // close panna andha visit la marubadiyum auto-varadhu (button click panna varum)
   fallbackOffer: {

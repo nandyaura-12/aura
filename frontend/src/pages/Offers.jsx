@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { fetchOffers, createOfferApi, updateOfferApi, deleteOfferApi, uploadImageApi } from '../services/api';
+import { loadStoreSettings } from '../data/storeSettings';
 import Modal from '../components/Modal';
 import { toast } from '../lib/toast';
 import { confirmToast } from '../lib/confirmToast';
@@ -33,6 +34,7 @@ const Offers = () => {
   const handleSetPopup = async (offer) => {
     try {
       await updateOfferApi(offer._id, { showAsPopup: !offer.showAsPopup });
+      if (!offer.showAsPopup) await loadStoreSettings().catch(() => {});
       toast.success(offer.showAsPopup ? 'Popup disabled' : 'Popup enabled');
       loadOffers();
     } catch (err) {
@@ -124,6 +126,7 @@ const Offers = () => {
       } else {
         await createOfferApi(formData);
       }
+      if (formData.showAsPopup) await loadStoreSettings().catch(() => {});
       setIsModalOpen(false);
       toast.success(editingOffer ? 'Offer updated successfully' : 'Offer created successfully');
       loadOffers();

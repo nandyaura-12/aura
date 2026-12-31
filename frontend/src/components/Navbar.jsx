@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Bell, Sparkles, LogOut, ChevronDown, Menu, X, CheckCheck } from 'lucide-react';
 import { logoutAdmin } from '../data/adminAuth';
-import { formatLiveOfferMarquee } from '../data/offerBanner';
+import { resolveStoreMarquee } from '../data/offerBanner';
 import { getStoreSettings, loadStoreSettings, STORE_SETTINGS_CHANGED } from '../data/storeSettings';
 import {
   ADMIN_NOTIFICATIONS_CHANGED_EVENT,
@@ -40,12 +40,8 @@ const Navbar = ({ searchTerm, setSearchTerm, onSearchSubmit, onToggleSidebar, si
   const loadLiveOfferBanner = useCallback(async () => {
     try {
       const settings = await loadStoreSettings().catch(() => getStoreSettings());
-      if (settings.useCustomBanner) {
-        setLiveOfferBanner(settings.bannerText || '');
-        return;
-      }
       const res = await fetchOffers();
-      setLiveOfferBanner(formatLiveOfferMarquee(res.data || []));
+      setLiveOfferBanner(resolveStoreMarquee(settings, res.data || []));
     } catch {
       /* keep the last live-offer line if offers are temporarily unreachable */
     }

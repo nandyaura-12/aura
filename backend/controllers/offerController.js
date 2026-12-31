@@ -1,4 +1,5 @@
 import Offer from '../models/Offer.js';
+import { useFestivalOfferForMarquee } from '../utils/storeSettings.js';
 
 // @desc    Get all offers
 // @route   GET /api/offers
@@ -37,7 +38,10 @@ export const createOffer = async (req, res) => {
     if (!code || !title) return res.status(400).json({ message: 'Offer title and promo code are required.' });
 
     // Oru time la oru offer mattum festival popup-a varum
-    if (showAsPopup) await Offer.updateMany({}, { showAsPopup: false });
+    if (showAsPopup) {
+      await Offer.updateMany({}, { showAsPopup: false });
+      await useFestivalOfferForMarquee();
+    }
 
     const offer = new Offer({
       title,
@@ -78,6 +82,7 @@ export const updateOffer = async (req, res) => {
     // Intha offer-a popup-a set panna, matha offers oda popup off aagum
     if (req.body.showAsPopup) {
       await Offer.updateMany({ _id: { $ne: offer._id } }, { showAsPopup: false });
+      await useFestivalOfferForMarquee();
     }
 
     Object.assign(offer, req.body);

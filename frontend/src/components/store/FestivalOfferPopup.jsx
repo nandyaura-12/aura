@@ -4,6 +4,7 @@ import { X, Copy, Check, Sparkles, PartyPopper } from 'lucide-react';
 import { fetchOffers } from '../../services/api';
 import { festivalOfferConfig } from '../../data/festivalOffer';
 import { getStoreSettings, STORE_SETTINGS_CHANGED } from '../../data/storeSettings';
+import { isOfferLive, offerEndTime, pickPopupOffer } from '../../data/offerBanner';
 import '../../styles/components/FestivalOfferPopup.css';
 
 const DISMISS_KEY = 'nandys-festival-popup-dismissed';
@@ -32,19 +33,13 @@ const readSavedFabPos = () => {
   }
 };
 
-const isWithinDates = (o) => {
-  const now = Date.now();
-  if (o.startDate && new Date(o.startDate).getTime() > now) return false;
-  if (o.endDate && new Date(o.endDate).getTime() < now) return false;
-  return true;
-};
-
 function useCountdown(endDate) {
   const [left, setLeft] = useState(null);
   useEffect(() => {
     if (!endDate) return undefined;
     const tick = () => {
-      const diff = new Date(endDate).getTime() - Date.now();
+      const end = offerEndTime(endDate);
+      const diff = (end ?? 0) - Date.now();
       if (diff <= 0) { setLeft(null); return; }
       setLeft({
         d: Math.floor(diff / 86400000),
@@ -164,11 +159,13 @@ const FestivalOfferPopup = () => {
 
   const shouldShowOnPage = useMemo(() => {
     if (!festivalEnabled) return false;
-    if (pathname.startsWith('/admin') || pathname.startsWith('/cart') || pathname.startsWith('/checkout')) return false;
-    return (
-      festivalOfferConfig.showOnPaths.includes(pathname) ||
-      pathname.startsWith('/product/')
-    );
+    // Admin is not a customer page. Terms & Conditions is the only storefront page without the popup.
+    if (pathname.startsWith('/admin')) return false;
+    const hideOnPaths = festivalOfferConfig.hideOnPaths || ['/returns-policy'];
+    if (hideOnPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
+      return false;
+    }
+    return true;
   }, [pathname, festivalEnabled]);
 
   const dismissId = offer ? `${offer.code}:${offer.endDate || ''}` : '';
@@ -186,36 +183,58 @@ const FestivalOfferPopup = () => {
   useEffect(() => {
     if (!shouldShowOnPage) return undefined;
     let cancelled = false;
-    fetchOffers()
-      .then((res) => {
-        if (cancelled) return;
-        const list = res.data || [];
-        const popupOffer = list.find((o) => o.showAsPopup && o.status === 'Active' && isWithinDates(o));
-        if (popupOffer) {
-          const off = popupOffer.discountType === 'Percentage'
-            ? `${popupOffer.discountValue}% OFF`
-            : `₹${Number(popupOffer.discountValue).toLocaleString('en-IN')} OFF`;
-          setOffer({
-            eyebrow: '✦ Festival Special ✦',
-            title: popupOffer.title,
-            highlight: off,
-            description: popupOffer.minimumPurchase
-              ? `On orders above ₹${Number(popupOffer.minimumPurchase).toLocaleString('en-IN')} · Handcrafted antique & temple jewellery for your festive look.`
-              : 'Handcrafted antique & temple jewellery for your festive look.',
-            code: popupOffer.code,
-            ctaText: popupOffer.popupButtonText || 'Shop Now',
-            ctaLink: '/collections',
-            image: popupOffer.bannerImage || festivalOfferConfig.fallbackOffer.image,
-            endDate: popupOffer.endDate || null,
-          });
-        } else if (list.length === 0) {
-          setOffer(festivalOfferConfig.fallbackOffer);
-        } else {
-          setOffer(null); // Offers iruku, aana admin popup set pannala → popup varadhu
-        }
-      })
-      .catch(() => { if (!cancelled) setOffer(festivalOfferConfig.fallbackOffer); });
-    return () => { cancelled = true; };
+    const loadPopupOffer = () => {
+      fetchOffers()
+        .then((res) => {
+          if (cancelled) return;
+          const list = res.data || [];
+          const popupOffer = pickPopupOffer(list);
+          if (popupOffer && isOfferLive(popupOffer)) {
+            const off = popupOffer.discountType === 'Percentage'
+              ? `${popupOffer.discountValue}% OFF`
+              : `₹${Number(popupOffer.discountValue).toLocaleString('en-IN')} OFF`;
+            const nextOffer = {
+              eyebrow: '✦ Festival Special ✦',
+              title: popupOffer.title,
+              highlight: off,
+              description: popupOffer.minimumPurchase
+                ? `On orders above ₹${Number(popupOffer.minimumPurchase).toLocaleString('en-IN')} · Handcrafted antique & temple jewellery for your festive look.`
+                : 'Handcrafted antique & temple jewellery for your festive look.',
+              code: popupOffer.code,
+              ctaText: popupOffer.popupButtonText || 'Shop Now',
+              ctaLink: '/collections',
+              image: popupOffer.bannerImage || festivalOfferConfig.fallbackOffer.image,
+              endDate: popupOffer.endDate || null,
+            };
+            setOffer((prev) => (
+              prev &&
+              prev.code === nextOffer.code &&
+              prev.title === nextOffer.title &&
+              prev.highlight === nextOffer.highlight &&
+              prev.endDate === nextOffer.endDate
+                ? prev
+                : nextOffer
+            ));
+          } else if (list.length === 0) {
+            setOffer(festivalOfferConfig.fallbackOffer);
+          } else {
+            setOffer(null); // Offers iruku, aana admin popup set pannala → popup varadhu
+          }
+        })
+        .catch(() => { if (!cancelled) setOffer(festivalOfferConfig.fallbackOffer); });
+    };
+    loadPopupOffer();
+    window.addEventListener('focus', loadPopupOffer);
+    document.addEventListener('visibilitychange', loadPopupOffer);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', loadPopupOffer);
+      document.removeEventListener('visibilitychange', loadPopupOffer);
+    };
+  }, [shouldShowOnPage]);
+
+  useEffect(() => {
+    if (!shouldShowOnPage) setVisible(false);
   }, [shouldShowOnPage]);
 
   // Page open aana delay kalichu auto-popup

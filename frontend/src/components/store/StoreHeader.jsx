@@ -15,7 +15,7 @@ import {
   loadStoreSettings,
   STORE_SETTINGS_CHANGED,
 } from '../../data/storeSettings';
-import { formatLiveOfferMarquee } from '../../data/offerBanner';
+import { resolveStoreMarquee } from '../../data/offerBanner';
 import {
   TYPE_CATEGORIES,
   OCCASION_CATEGORIES,
@@ -74,29 +74,15 @@ const StoreHeader = () => {
   }, []);
 
   useEffect(() => {
-    const applyCustomBanner = () => {
-      const settings = getStoreSettings();
-      setBannerEnabled(settings.bannerEnabled !== false);
-      if (settings.useCustomBanner) {
-        setBanner(settings.bannerText || DEFAULT_STORE_SETTINGS.bannerText);
-      }
+    const applyBannerEnabled = () => {
+      setBannerEnabled(getStoreSettings().bannerEnabled !== false);
     };
-    const syncBannerSettings = () => {
-      loadStoreSettings()
-        .then(applyCustomBanner)
-        .catch(() => applyCustomBanner());
-    };
-    applyCustomBanner();
-    syncBannerSettings();
-    window.addEventListener(STORE_SETTINGS_CHANGED, applyCustomBanner);
-    window.addEventListener('storage', syncBannerSettings);
-    window.addEventListener('focus', syncBannerSettings);
-    document.addEventListener('visibilitychange', syncBannerSettings);
+    applyBannerEnabled();
+    window.addEventListener(STORE_SETTINGS_CHANGED, applyBannerEnabled);
+    window.addEventListener('storage', applyBannerEnabled);
     return () => {
-      window.removeEventListener(STORE_SETTINGS_CHANGED, applyCustomBanner);
-      window.removeEventListener('storage', syncBannerSettings);
-      window.removeEventListener('focus', syncBannerSettings);
-      document.removeEventListener('visibilitychange', syncBannerSettings);
+      window.removeEventListener(STORE_SETTINGS_CHANGED, applyBannerEnabled);
+      window.removeEventListener('storage', applyBannerEnabled);
     };
   }, []);
 
@@ -192,37 +178,27 @@ const StoreHeader = () => {
   useEffect(() => {
     let cancelled = false;
     const loadOfferBanner = () => {
-      if (getStoreSettings().useCustomBanner) return;
-      fetchOffers()
-        .then((res) => {
-          if (cancelled || getStoreSettings().useCustomBanner) return;
-          const liveBanner = formatLiveOfferMarquee(res.data || []);
-          setBanner(liveBanner || DEFAULT_STORE_SETTINGS.bannerText);
-        })
-        .catch(() => {});
+      Promise.all([
+        loadStoreSettings().catch(() => getStoreSettings()),
+        fetchOffers().then((res) => res.data || []).catch(() => []),
+      ]).then(([settings, offers]) => {
+        if (cancelled) return;
+        setBannerEnabled(settings.bannerEnabled !== false);
+        const nextBanner = resolveStoreMarquee(settings, offers);
+        setBanner(nextBanner || DEFAULT_STORE_SETTINGS.bannerText);
+      });
     };
-    const syncOfferBanner = () => {
-      loadStoreSettings()
-        .catch(() => {})
-        .finally(() => {
-          if (!cancelled) loadOfferBanner();
-        });
-    };
-    syncOfferBanner();
-    const onSettings = () => {
-      if (getStoreSettings().useCustomBanner) return;
-      loadOfferBanner();
-    };
-    window.addEventListener(STORE_SETTINGS_CHANGED, onSettings);
-    window.addEventListener('focus', syncOfferBanner);
-    window.addEventListener('storage', syncOfferBanner);
-    document.addEventListener('visibilitychange', syncOfferBanner);
+    loadOfferBanner();
+    window.addEventListener(STORE_SETTINGS_CHANGED, loadOfferBanner);
+    window.addEventListener('focus', loadOfferBanner);
+    window.addEventListener('storage', loadOfferBanner);
+    document.addEventListener('visibilitychange', loadOfferBanner);
     return () => {
       cancelled = true;
-      window.removeEventListener(STORE_SETTINGS_CHANGED, onSettings);
-      window.removeEventListener('focus', syncOfferBanner);
-      window.removeEventListener('storage', syncOfferBanner);
-      document.removeEventListener('visibilitychange', syncOfferBanner);
+      window.removeEventListener(STORE_SETTINGS_CHANGED, loadOfferBanner);
+      window.removeEventListener('focus', loadOfferBanner);
+      window.removeEventListener('storage', loadOfferBanner);
+      document.removeEventListener('visibilitychange', loadOfferBanner);
     };
   }, []);
 

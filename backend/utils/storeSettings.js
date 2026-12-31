@@ -121,6 +121,14 @@ export const loadStoreSettings = async () => {
   return serializeStoreSettings(doc || DEFAULT_STORE_SETTINGS);
 };
 
+export const useFestivalOfferForMarquee = async () => {
+  await StoreSettings.findOneAndUpdate(
+    { key: 'default' },
+    { $set: { key: 'default', useCustomBanner: false } },
+    { upsert: true, setDefaultsOnInsert: true }
+  );
+};
+
 export const saveStoreSettings = async (input = {}) => {
   const current = await loadStoreSettings();
   const checked = validateStoreSettings(input, current);

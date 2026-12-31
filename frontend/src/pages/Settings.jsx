@@ -48,7 +48,7 @@ const SETTINGS_SECTIONS = {
   },
   banner: {
     title: 'Store banner',
-    subtitle: 'The storefront marquee shows the live offer title and discount unless you save custom banner text.',
+    subtitle: 'Festival Popup offer shows first. Save custom text here if you want a different marquee line.',
   },
   contact: {
     title: 'Contact details',
@@ -434,7 +434,7 @@ const Settings = () => {
             </span>
             <div>
               <h2>Store banner</h2>
-              <p>By default this marquee shows only the live offer title and discount. Save custom text only if you want to replace that line.</p>
+              <p>Selecting a Festival Popup offer puts that offer on the marquee. Save custom text here only if you want to replace that line.</p>
             </div>
           </div>
 
@@ -459,7 +459,7 @@ const Settings = () => {
                 checked={Boolean(store.useCustomBanner)}
                 onChange={updateStore('useCustomBanner')}
               />
-              Use custom banner text (instead of the active offer line)
+              Use custom banner text (instead of the Festival Popup offer line)
             </label>
             <TextField
               label="Banner text"
